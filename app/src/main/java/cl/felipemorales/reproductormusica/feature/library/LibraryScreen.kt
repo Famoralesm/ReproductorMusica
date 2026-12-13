@@ -9,6 +9,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -72,7 +73,8 @@ import kotlinx.coroutines.withContext
 @Composable
 fun LibraryScreen(
     viewModel: LibraryViewModel,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onPlaySong: (AudioItem) -> Unit = {}
 ) {
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsState()
@@ -209,7 +211,7 @@ fun LibraryScreen(
                             item { EmptyState("Todavía no hay canciones", "No encontramos archivos de audio compatibles en la biblioteca multimedia del dispositivo.") }
                         } else {
                             items(uiState.songs, key = { it.id }) { song ->
-                                AudioRow(song.title, "${song.artist} · ${song.album}", song.artworkUri, song.durationMs.toTrackDuration())
+                                AudioRow(song.title, "${song.artist} · ${song.album}", song.artworkUri, song.durationMs.toTrackDuration(), onClick = { onPlaySong(song) })
                             }
                         }
                     }
@@ -313,10 +315,11 @@ private fun AudioRow(
     subtitle: String,
     artworkUri: android.net.Uri?,
     duration: String? = null,
-    leadingSymbol: String = "♫"
+    leadingSymbol: String = "♫",
+    onClick: () -> Unit = {}
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().background(PlayerSurface, RoundedCornerShape(18.dp)).padding(12.dp),
+        modifier = Modifier.fillMaxWidth().background(PlayerSurface, RoundedCornerShape(18.dp)).clickable(onClick = onClick).padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
