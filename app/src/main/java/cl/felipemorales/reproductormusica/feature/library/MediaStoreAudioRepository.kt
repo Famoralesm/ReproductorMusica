@@ -119,7 +119,8 @@ class MediaStoreAudioRepository(
                 albums = albums,
                 artists = artists,
                 folders = folders,
-                genres = loadGenres()
+                // Un fallo al consultar géneros no debe dejar inutilizable el resto de la biblioteca.
+                genres = runCatching { loadGenres() }.getOrDefault(emptyList())
             )
         } catch (securityException: SecurityException) {
             LibraryUiState(errorMessage = "No tenemos permiso para leer tu música. Puedes habilitarlo desde los ajustes de la aplicación.")
