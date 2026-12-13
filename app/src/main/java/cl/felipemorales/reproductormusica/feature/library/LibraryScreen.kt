@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cl.felipemorales.reproductormusica.ui.theme.PlayerOutline
 import cl.felipemorales.reproductormusica.ui.theme.PlayerPrimary
+import cl.felipemorales.reproductormusica.ui.theme.PlayerSurface
 import cl.felipemorales.reproductormusica.ui.theme.PlayerSurfaceElevated
 import cl.felipemorales.reproductormusica.ui.theme.PlayerTextSecondary
 
