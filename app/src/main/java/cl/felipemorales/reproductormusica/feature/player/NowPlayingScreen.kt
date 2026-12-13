@@ -1,6 +1,7 @@
 package cl.felipemorales.reproductormusica.feature.player
 
 import android.graphics.BitmapFactory
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -35,7 +36,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -60,6 +63,7 @@ fun NowPlayingScreen(
     var artist by remember { mutableStateOf("Elige una canción de tu biblioteca") }
     var artworkUri by remember { mutableStateOf<android.net.Uri?>(null) }
     var speed by remember { mutableFloatStateOf(1f) }
+    var selectedSpeed by remember { mutableFloatStateOf(1f) }
     var repeatMode by remember { mutableStateOf(Player.REPEAT_MODE_OFF) }
     var shuffle by remember { mutableStateOf(false) }
     var dragging by remember { mutableStateOf(false) }
@@ -77,6 +81,7 @@ fun NowPlayingScreen(
                 duration = if (total == C.TIME_UNSET || total <= 0L) 0f else total.toFloat()
                 if (!dragging) position = controller.currentPosition.coerceAtLeast(0L).toFloat()
                 speed = controller.playbackParameters.speed
+                selectedSpeed = speed
                 repeatMode = controller.repeatMode
                 shuffle = controller.shuffleModeEnabled
             }
@@ -131,8 +136,6 @@ fun NowPlayingScreen(
             Text(artist, color = PlayerTextSecondary, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
 
-        // Visualización provisional de progreso. El visualizador de señal real se implementará
-        // con una fuente de datos de audio compatible, sin simular amplitudes.
         Slider(
             value = if (duration > 0f) position.coerceIn(0f, duration) else 0f,
             onValueChange = { dragging = true; position = it },
@@ -175,40 +178,55 @@ fun NowPlayingScreen(
             }
         }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("Velocidad", color = PlayerTextPrimary, style = MaterialTheme.typography.labelLarge)
-                Text("Ajusta el ritmo de reproducción", color = PlayerTextSecondary, style = MaterialTheme.typography.labelSmall)
-            }
-            Box {
-                androidx.compose.material3.OutlinedButton(
-                    onClick = { speedMenuExpanded = true },
-                    enabled = controller != null
+        Box {
+            Surface(
+                onClick = { selectedSpeed = speed; speedMenuExpanded = true },
+                enabled = controller != null,
+                shape = RoundedCornerShape(18.dp),
+                color = PlayerSurface,
+                border = androidx.compose.foundation.BorderStroke(1.dp, PlayerOutline)
+            ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 22.dp, vertical = 10.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    Text("${formatSpeed(speed)}  ▾", color = PlayerTextPrimary)
+                    SpeedometerIcon(Modifier.size(width = 42.dp, height = 28.dp))
+                    Text(formatSpeed(speed), color = PlayerPrimary, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                 }
-                DropdownMenu(
-                    expanded = speedMenuExpanded,
-                    onDismissRequest = { speedMenuExpanded = false }
+            }
+            DropdownMenu(
+                expanded = speedMenuExpanded,
+                onDismissRequest = { speedMenuExpanded = false }
+            ) {
+                Text(
+                    "VELOCIDAD DE REPRODUCCIÓN",
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    color = PlayerTextSecondary,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f).forEach { rate ->
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                text = if (rate == 1f) "Normal · 1.0×" else formatSpeed(rate),
+                                color = if (selectedSpeed == rate) PlayerPrimary else PlayerTextPrimary
+                            )
+                        },
+                        onClick = { selectedSpeed = rate }
+                    )
+                }
+                Button(
+                    onClick = {
+                        controller?.setPlaybackSpeed(selectedSpeed)
+                        speedMenuExpanded = false
+                    },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                    enabled = controller != null,
+                    colors = ButtonDefaults.buttonColors(containerColor = PlayerPrimary, contentColor = PlayerBackground)
                 ) {
-                    listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f).forEach { rate ->
-                        DropdownMenuItem(
-                            text = {
-                                Text(
-                                    text = if (rate == 1f) "Normal · 1×" else "${formatSpeed(rate)}",
-                                    color = if (speed == rate) PlayerPrimary else PlayerTextPrimary
-                                )
-                            },
-                            onClick = {
-                                controller?.setPlaybackSpeed(rate)
-                                speedMenuExpanded = false
-                            }
-                        )
-                    }
+                    Text("Usar", fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -219,7 +237,35 @@ fun NowPlayingScreen(
     }
 }
 
-private fun formatSpeed(speed: Float): String = "${speed}×"
+@Composable
+private fun SpeedometerIcon(modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val stroke = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round)
+        drawArc(
+            color = PlayerPrimary,
+            startAngle = 180f,
+            sweepAngle = 180f,
+            useCenter = false,
+            style = stroke
+        )
+        val center = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height * 0.88f)
+        val radius = size.width * 0.36f
+        val angle = Math.toRadians(135.0)
+        drawLine(
+            color = PlayerSecondary,
+            start = center,
+            end = androidx.compose.ui.geometry.Offset(
+                center.x + kotlin.math.cos(angle).toFloat() * radius,
+                center.y + kotlin.math.sin(angle).toFloat() * radius
+            ),
+            strokeWidth = 2.5.dp.toPx(),
+            cap = StrokeCap.Round
+        )
+        drawCircle(color = PlayerSecondary, radius = 2.5.dp.toPx(), center = center)
+    }
+}
+
+private fun formatSpeed(speed: Float): String = String.format(java.util.Locale.US, "%.2f×", speed).trimEnd('0').trimEnd('.')
 
 private fun formatTime(milliseconds: Long): String {
     val seconds = (milliseconds.coerceAtLeast(0L) / 1000L)
