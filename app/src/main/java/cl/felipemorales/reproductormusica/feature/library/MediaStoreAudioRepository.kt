@@ -43,12 +43,7 @@ class MediaStoreAudioRepository(
                     val albumId = cursor.getLong(albumIdColumn)
                     val contentUri = ContentUris.withAppendedId(collection, id)
                     val artworkUri = if (albumId > 0L) {
-                        ContentUris.withAppendedId(
-                            MediaStore.Audio.Albums.EXTERNAL_CONTENT_URI,
-                            albumId
-                        ).let { albumUri ->
-                            android.net.Uri.parse("content://media/external/audio/albumart/$albumId")
-                        }
+                        android.net.Uri.parse("content://media/external/audio/albumart/$albumId")
                     } else {
                         null
                     }

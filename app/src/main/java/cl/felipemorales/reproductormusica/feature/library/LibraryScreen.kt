@@ -74,7 +74,6 @@ fun LibraryScreen(
         contract = ActivityResultContracts.RequestPermission()
     ) { granted ->
         hasPermission = granted
-        if (granted) viewModel.refreshLibrary()
     }
 
     LaunchedEffect(hasPermission) {
