@@ -30,6 +30,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -41,12 +42,14 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModelProvider
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import cl.felipemorales.reproductormusica.feature.library.AudioItem
 import cl.felipemorales.reproductormusica.feature.library.LibraryScreen
 import cl.felipemorales.reproductormusica.feature.library.LibraryViewModel
 import cl.felipemorales.reproductormusica.playback.PlaybackService
+import cl.felipemorales.reproductormusica.feature.player.NowPlayingScreen
 import cl.felipemorales.reproductormusica.ui.theme.PlayerBackground
 import cl.felipemorales.reproductormusica.ui.theme.PlayerBackgroundBlue
 import cl.felipemorales.reproductormusica.ui.theme.PlayerBackgroundViolet
@@ -61,6 +64,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var libraryViewModel: LibraryViewModel
     private var controllerFuture: ListenableFuture<MediaController>? = null
     private var mediaController: MediaController? = null
+    private var mediaControllerState by mutableStateOf<MediaController?>(null)
     private var pendingSong: AudioItem? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -70,7 +74,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             ReproductorMusicaAndroidTheme {
-                SonoraRoot(libraryViewModel, onPlaySong = ::playSong)
+                SonoraRoot(libraryViewModel, mediaControllerState, onPlaySong = ::playSong)
             }
         }
     }
@@ -83,6 +87,7 @@ class MainActivity : ComponentActivity() {
         future.addListener({
             runCatching { future.get() }.onSuccess { controller ->
                 mediaController = controller
+                mediaControllerState = controller
                 pendingSong?.let { song ->
                     pendingSong = null
                     startPlayback(controller, song)
@@ -95,6 +100,7 @@ class MainActivity : ComponentActivity() {
         controllerFuture?.let(MediaController::releaseFuture)
         controllerFuture = null
         mediaController = null
+        mediaControllerState = null
         super.onStop()
     }
 
@@ -108,19 +114,23 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun startPlayback(controller: MediaController, song: AudioItem) {
-        val metadata = MediaMetadata.Builder()
-            .setTitle(song.title)
-            .setArtist(song.artist)
-            .setAlbumTitle(song.album)
-            .apply { song.artworkUri?.let(::setArtworkUri) }
-            .build()
-        val mediaItem = MediaItem.Builder()
-            .setMediaId(song.id.toString())
-            .setUri(song.contentUri)
-            .setMediaMetadata(metadata)
-            .build()
-
-        controller.setMediaItem(mediaItem)
+        val songs = libraryViewModel.uiState.value.songs
+        val queue = songs.map { item ->
+            val metadata = MediaMetadata.Builder()
+                .setTitle(item.title)
+                .setArtist(item.artist)
+                .setAlbumTitle(item.album)
+                .apply { item.artworkUri?.let(::setArtworkUri) }
+                .build()
+            MediaItem.Builder()
+                .setMediaId(item.id.toString())
+                .setUri(item.contentUri)
+                .setMediaMetadata(metadata)
+                .build()
+        }
+        val selectedIndex = songs.indexOfFirst { it.id == song.id }.coerceAtLeast(0)
+        if (queue.isEmpty()) return
+        controller.setMediaItems(queue, selectedIndex, 0L)
         controller.prepare()
         controller.play()
     }
@@ -129,6 +139,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun SonoraRoot(
     viewModel: LibraryViewModel,
+    controller: MediaController?,
     onPlaySong: (AudioItem) -> Unit
 ) {
     var selectedDestination by rememberSaveable { mutableStateOf("home") }
@@ -144,6 +155,12 @@ private fun SonoraRoot(
                     label = { Text("Inicio") }
                 )
                 NavigationBarItem(
+                    selected = selectedDestination == "player",
+                    onClick = { selectedDestination = "player" },
+                    icon = { Text("♫") },
+                    label = { Text("Ahora") }
+                )
+                NavigationBarItem(
                     selected = selectedDestination == "library",
                     onClick = { selectedDestination = "library" },
                     icon = { Text("♫") },
@@ -152,13 +169,22 @@ private fun SonoraRoot(
             }
         }
     ) { innerPadding ->
-        if (selectedDestination == "library") {
-            LibraryScreen(viewModel, Modifier.padding(innerPadding), onPlaySong)
-        } else {
+        when (selectedDestination) {
+            "library" -> LibraryScreen(
+                viewModel,
+                Modifier.padding(innerPadding),
+                onPlaySong = { song ->
+                    onPlaySong(song)
+                    selectedDestination = "player"
+                }
+            )
+            "player" -> NowPlayingScreen(controller, onBack = { selectedDestination = "library" })
+            else -> {
             HomeScreen(
                 modifier = Modifier.padding(innerPadding),
                 onOpenLibrary = { selectedDestination = "library" }
             )
+            }
         }
     }
 }
