@@ -109,10 +109,10 @@ private fun HomeScreen(
             .padding(horizontal = 24.dp, vertical = 22.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
-        Text("SONORA", color = PlayerPrimary, fontWeight = FontWeight.Bold)
+        Text("VIBRALIBRE", color = PlayerPrimary, fontWeight = FontWeight.Bold)
         Text("Tu música.\nA tu manera.", color = PlayerTextPrimary, style = androidx.compose.material3.MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
         Text(
-            "Tu colección, siempre contigo. Sin anuncios, sin cuentas y sin depender de internet.",
+            "Tu música, libre y a tu manera. Sin anuncios, sin cuentas y sin depender de internet.",
             color = PlayerTextSecondary,
             style = androidx.compose.material3.MaterialTheme.typography.bodyLarge
         )
@@ -121,8 +121,8 @@ private fun HomeScreen(
             modifier = Modifier.fillMaxWidth().background(PlayerSurface, RoundedCornerShape(24.dp)).padding(22.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text("Tu biblioteca local", color = PlayerTextPrimary, style = androidx.compose.material3.MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-            Text("Explora canciones, álbumes, artistas, carpetas y géneros almacenados en tu dispositivo.", color = PlayerTextSecondary)
+            Text("Tu biblioteca musical", color = PlayerTextPrimary, style = androidx.compose.material3.MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            Text("Explora canciones, álbumes, artistas, carpetas y géneros guardados en tu dispositivo.", color = PlayerTextSecondary)
             Button(
                 onClick = onOpenLibrary,
                 colors = ButtonDefaults.buttonColors(containerColor = PlayerPrimary, contentColor = PlayerBackground),
