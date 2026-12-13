@@ -2,26 +2,36 @@ package cl.felipemorales.reproductormusica.feature.library
 
 import android.content.ContentUris
 import android.content.Context
+import android.os.Build
 import android.provider.MediaStore
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 class MediaStoreAudioRepository(
     private val context: Context
 ) {
+    @Suppress("DEPRECATION")
     suspend fun loadLibrary(): LibraryUiState = withContext(Dispatchers.IO) {
         val songs = mutableListOf<AudioItem>()
         val collection = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
-        val projection = arrayOf(
-            MediaStore.Audio.Media._ID,
-            MediaStore.Audio.Media.TITLE,
-            MediaStore.Audio.Media.ARTIST,
-            MediaStore.Audio.Media.ALBUM,
-            MediaStore.Audio.Media.DURATION,
-            MediaStore.Audio.Media.ALBUM_ID,
-            MediaStore.MediaColumns.BUCKET_ID,
-            MediaStore.MediaColumns.BUCKET_DISPLAY_NAME
-        )
+        val hasBucketColumns = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+        val projection = buildList {
+            add(MediaStore.Audio.Media._ID)
+            add(MediaStore.Audio.Media.TITLE)
+            add(MediaStore.Audio.Media.ARTIST)
+            add(MediaStore.Audio.Media.ALBUM)
+            add(MediaStore.Audio.Media.DURATION)
+            add(MediaStore.Audio.Media.ALBUM_ID)
+            if (hasBucketColumns) {
+                add(MediaStore.MediaColumns.BUCKET_ID)
+                add(MediaStore.MediaColumns.BUCKET_DISPLAY_NAME)
+            } else {
+                // En Android 8/9 usamos DATA solo para obtener el nombre de la carpeta.
+                // Nunca abrimos ni reproducimos archivos mediante esta ruta.
+                add(MediaStore.Audio.Media.DATA)
+            }
+        }.toTypedArray()
         val selection =
             "${MediaStore.Audio.Media.IS_MUSIC} != 0 AND ${MediaStore.Audio.Media.DURATION} > 0"
         val sortOrder = "${MediaStore.Audio.Media.TITLE} COLLATE NOCASE ASC"
@@ -36,8 +46,9 @@ class MediaStoreAudioRepository(
                 val albumColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM)
                 val durationColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
                 val albumIdColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM_ID)
-                val bucketIdColumn = cursor.getColumnIndex(MediaStore.MediaColumns.BUCKET_ID)
-                val bucketNameColumn = cursor.getColumnIndex(MediaStore.MediaColumns.BUCKET_DISPLAY_NAME)
+                val bucketIdColumn = if (hasBucketColumns) cursor.getColumnIndex(MediaStore.MediaColumns.BUCKET_ID) else -1
+                val bucketNameColumn = if (hasBucketColumns) cursor.getColumnIndex(MediaStore.MediaColumns.BUCKET_DISPLAY_NAME) else -1
+                val legacyPathColumn = if (!hasBucketColumns) cursor.getColumnIndex(MediaStore.Audio.Media.DATA) else -1
 
                 while (cursor.moveToNext()) {
                     val id = cursor.getLong(idColumn)
@@ -46,15 +57,19 @@ class MediaStoreAudioRepository(
                     val artworkUri = if (albumId > 0L) {
                         android.net.Uri.parse("content://media/external/audio/albumart/$albumId")
                     } else null
-                    val bucketId = if (bucketIdColumn >= 0 && !cursor.isNull(bucketIdColumn)) {
-                        cursor.getString(bucketIdColumn)
+
+                    val legacyParent = if (legacyPathColumn >= 0 && !cursor.isNull(legacyPathColumn)) {
+                        File(cursor.getString(legacyPathColumn)).parentFile
+                    } else null
+                    val folderId = if (hasBucketColumns && bucketIdColumn >= 0 && !cursor.isNull(bucketIdColumn)) {
+                        cursor.getLong(bucketIdColumn).toString()
                     } else {
-                        "unknown"
+                        legacyParent?.absolutePath ?: "unknown"
                     }
-                    val bucketName = if (bucketNameColumn >= 0 && !cursor.isNull(bucketNameColumn)) {
+                    val folderName = if (hasBucketColumns && bucketNameColumn >= 0 && !cursor.isNull(bucketNameColumn)) {
                         cursor.getString(bucketNameColumn)
                     } else {
-                        "Carpeta desconocida"
+                        legacyParent?.name ?: "Carpeta no identificada"
                     }
 
                     songs += AudioItem(
@@ -69,8 +84,8 @@ class MediaStoreAudioRepository(
                         albumId = albumId,
                         contentUri = contentUri,
                         artworkUri = artworkUri,
-                        folderId = bucketId,
-                        folderName = bucketName
+                        folderId = folderId,
+                        folderName = folderName
                     )
                 }
             }
@@ -99,14 +114,12 @@ class MediaStoreAudioRepository(
                 }
                 .sortedBy { it.name.lowercase() }
 
-            val genres = loadGenres()
-
             LibraryUiState(
                 songs = songs,
                 albums = albums,
                 artists = artists,
                 folders = folders,
-                genres = genres
+                genres = loadGenres()
             )
         } catch (securityException: SecurityException) {
             LibraryUiState(errorMessage = "No tenemos permiso para leer tu música. Puedes habilitarlo desde los ajustes de la aplicación.")
@@ -118,10 +131,7 @@ class MediaStoreAudioRepository(
     private fun loadGenres(): List<GenreItem> {
         val genres = mutableListOf<GenreItem>()
         val collection = MediaStore.Audio.Genres.EXTERNAL_CONTENT_URI
-        val projection = arrayOf(
-            MediaStore.Audio.Genres._ID,
-            MediaStore.Audio.Genres.NAME
-        )
+        val projection = arrayOf(MediaStore.Audio.Genres._ID, MediaStore.Audio.Genres.NAME)
 
         context.contentResolver.query(
             collection, projection, null, null,
