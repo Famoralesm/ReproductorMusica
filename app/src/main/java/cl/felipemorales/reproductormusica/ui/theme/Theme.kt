@@ -5,7 +5,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 
 
-private val ColorOnPrimary = androidx.compose.ui.graphics.Color(0xFF17200D)
+private val ColorOnPrimary = androidx.compose.ui.graphics.Color(0xFF071323)
 private val PlayerDarkColorScheme = darkColorScheme(
     primary = PlayerPrimary,
     onPrimary = ColorOnPrimary,
