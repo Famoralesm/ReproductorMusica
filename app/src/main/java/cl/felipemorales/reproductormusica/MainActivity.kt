@@ -41,6 +41,7 @@ import cl.felipemorales.reproductormusica.feature.library.LibraryScreen
 import cl.felipemorales.reproductormusica.feature.library.LibraryViewModel
 import cl.felipemorales.reproductormusica.ui.theme.PlayerBackground
 import cl.felipemorales.reproductormusica.ui.theme.PlayerBackgroundBlue
+import cl.felipemorales.reproductormusica.ui.theme.PlayerBackgroundViolet
 import cl.felipemorales.reproductormusica.ui.theme.PlayerPrimary
 import cl.felipemorales.reproductormusica.ui.theme.PlayerSurface
 import cl.felipemorales.reproductormusica.ui.theme.PlayerTextPrimary
@@ -104,7 +105,7 @@ private fun HomeScreen(
 ) {
     Column(
         modifier = modifier.fillMaxSize()
-            .background(Brush.verticalGradient(listOf(PlayerBackground, PlayerBackgroundBlue, PlayerBackground)))
+            .background(Brush.verticalGradient(listOf(PlayerBackground, PlayerBackgroundBlue, PlayerBackgroundViolet, PlayerBackground)))
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
             .padding(horizontal = 24.dp, vertical = 22.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
