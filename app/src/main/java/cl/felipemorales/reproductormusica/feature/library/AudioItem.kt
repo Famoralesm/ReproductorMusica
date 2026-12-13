@@ -10,7 +10,9 @@ data class AudioItem(
     val durationMs: Long,
     val albumId: Long,
     val contentUri: Uri,
-    val artworkUri: Uri?
+    val artworkUri: Uri?,
+    val folderId: String,
+    val folderName: String
 )
 
 data class AlbumItem(
@@ -28,18 +30,35 @@ data class ArtistItem(
     val albumCount: Int
 )
 
+data class FolderItem(
+    val id: String,
+    val name: String,
+    val songCount: Int,
+    val artworkUri: Uri?
+)
+
+data class GenreItem(
+    val id: Long,
+    val name: String,
+    val songCount: Int
+)
+
 data class LibraryUiState(
     val isLoading: Boolean = false,
     val songs: List<AudioItem> = emptyList(),
     val albums: List<AlbumItem> = emptyList(),
     val artists: List<ArtistItem> = emptyList(),
+    val folders: List<FolderItem> = emptyList(),
+    val genres: List<GenreItem> = emptyList(),
     val errorMessage: String? = null
 )
 
 enum class LibrarySection(val label: String) {
     SONGS("Canciones"),
     ALBUMS("Álbumes"),
-    ARTISTS("Artistas")
+    ARTISTS("Artistas"),
+    FOLDERS("Carpetas"),
+    GENRES("Géneros")
 }
 
 fun Long.toTrackDuration(): String {

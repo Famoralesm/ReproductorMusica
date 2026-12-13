@@ -18,18 +18,17 @@ class MediaStoreAudioRepository(
             MediaStore.Audio.Media.ARTIST,
             MediaStore.Audio.Media.ALBUM,
             MediaStore.Audio.Media.DURATION,
-            MediaStore.Audio.Media.ALBUM_ID
+            MediaStore.Audio.Media.ALBUM_ID,
+            MediaStore.MediaColumns.BUCKET_ID,
+            MediaStore.MediaColumns.BUCKET_DISPLAY_NAME
         )
-        val selection = "${MediaStore.Audio.Media.IS_MUSIC} != 0 AND ${MediaStore.Audio.Media.DURATION} > 0"
+        val selection =
+            "${MediaStore.Audio.Media.IS_MUSIC} != 0 AND ${MediaStore.Audio.Media.DURATION} > 0"
         val sortOrder = "${MediaStore.Audio.Media.TITLE} COLLATE NOCASE ASC"
 
         try {
             context.contentResolver.query(
-                collection,
-                projection,
-                selection,
-                null,
-                sortOrder
+                collection, projection, selection, null, sortOrder
             )?.use { cursor ->
                 val idColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
                 val titleColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE)
@@ -37,6 +36,8 @@ class MediaStoreAudioRepository(
                 val albumColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM)
                 val durationColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
                 val albumIdColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM_ID)
+                val bucketIdColumn = cursor.getColumnIndex(MediaStore.MediaColumns.BUCKET_ID)
+                val bucketNameColumn = cursor.getColumnIndex(MediaStore.MediaColumns.BUCKET_DISPLAY_NAME)
 
                 while (cursor.moveToNext()) {
                     val id = cursor.getLong(idColumn)
@@ -44,8 +45,16 @@ class MediaStoreAudioRepository(
                     val contentUri = ContentUris.withAppendedId(collection, id)
                     val artworkUri = if (albumId > 0L) {
                         android.net.Uri.parse("content://media/external/audio/albumart/$albumId")
+                    } else null
+                    val bucketId = if (bucketIdColumn >= 0 && !cursor.isNull(bucketIdColumn)) {
+                        cursor.getString(bucketIdColumn)
                     } else {
-                        null
+                        "unknown"
+                    }
+                    val bucketName = if (bucketNameColumn >= 0 && !cursor.isNull(bucketNameColumn)) {
+                        cursor.getString(bucketNameColumn)
+                    } else {
+                        "Carpeta desconocida"
                     }
 
                     songs += AudioItem(
@@ -59,27 +68,21 @@ class MediaStoreAudioRepository(
                         durationMs = cursor.getLong(durationColumn),
                         albumId = albumId,
                         contentUri = contentUri,
-                        artworkUri = artworkUri
+                        artworkUri = artworkUri,
+                        folderId = bucketId,
+                        folderName = bucketName
                     )
                 }
             }
 
-            val albums = songs
-                .filter { it.albumId > 0L }
+            val albums = songs.filter { it.albumId > 0L }
                 .groupBy { it.albumId }
                 .map { (id, tracks) ->
-                    AlbumItem(
-                        id = id,
-                        title = tracks.first().album,
-                        artist = tracks.first().artist,
-                        songCount = tracks.size,
-                        artworkUri = tracks.first().artworkUri
-                    )
+                    AlbumItem(id, tracks.first().album, tracks.first().artist, tracks.size, tracks.first().artworkUri)
                 }
                 .sortedBy { it.title.lowercase() }
 
-            val artists = songs
-                .groupBy { it.artist.lowercase() }
+            val artists = songs.groupBy { it.artist.lowercase() }
                 .map { (_, tracks) ->
                     ArtistItem(
                         id = tracks.first().id,
@@ -90,15 +93,61 @@ class MediaStoreAudioRepository(
                 }
                 .sortedBy { it.name.lowercase() }
 
+            val folders = songs.groupBy { it.folderId }
+                .map { (id, tracks) ->
+                    FolderItem(id, tracks.first().folderName, tracks.size, tracks.first().artworkUri)
+                }
+                .sortedBy { it.name.lowercase() }
+
+            val genres = loadGenres()
+
             LibraryUiState(
                 songs = songs,
                 albums = albums,
-                artists = artists
+                artists = artists,
+                folders = folders,
+                genres = genres
             )
         } catch (securityException: SecurityException) {
             LibraryUiState(errorMessage = "No tenemos permiso para leer tu música. Puedes habilitarlo desde los ajustes de la aplicación.")
         } catch (exception: Exception) {
             LibraryUiState(errorMessage = "No pudimos leer la biblioteca de audio. Intenta actualizarla.")
         }
+    }
+
+    private fun loadGenres(): List<GenreItem> {
+        val genres = mutableListOf<GenreItem>()
+        val collection = MediaStore.Audio.Genres.EXTERNAL_CONTENT_URI
+        val projection = arrayOf(
+            MediaStore.Audio.Genres._ID,
+            MediaStore.Audio.Genres.NAME
+        )
+
+        context.contentResolver.query(
+            collection, projection, null, null,
+            "${MediaStore.Audio.Genres.NAME} COLLATE NOCASE ASC"
+        )?.use { cursor ->
+            val idColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Genres._ID)
+            val nameColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Genres.NAME)
+
+            while (cursor.moveToNext()) {
+                val genreId = cursor.getLong(idColumn)
+                val genreName = cursor.getString(nameColumn)?.takeIf(String::isNotBlank)
+                    ?: "Género desconocido"
+                val membersUri = MediaStore.Audio.Genres.Members.getContentUri("external", genreId)
+                var songCount = 0
+
+                context.contentResolver.query(
+                    membersUri,
+                    arrayOf(MediaStore.Audio.Genres.Members.AUDIO_ID),
+                    null, null, null
+                )?.use { members ->
+                    songCount = members.count
+                }
+
+                if (songCount > 0) genres += GenreItem(genreId, genreName, songCount)
+            }
+        }
+        return genres
     }
 }
