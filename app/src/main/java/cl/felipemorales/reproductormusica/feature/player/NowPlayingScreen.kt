@@ -219,7 +219,9 @@ fun NowPlayingScreen(
     }
 }
 
-private fun formatSpeed(speed: Float): String = "${speed}×"\n\nprivate fun formatTime(milliseconds: Long): String {
+private fun formatSpeed(speed: Float): String = "${speed}×"
+
+private fun formatTime(milliseconds: Long): String {
     val seconds = (milliseconds.coerceAtLeast(0L) / 1000L)
     return "%d:%02d".format(seconds / 60L, seconds % 60L)
 }
