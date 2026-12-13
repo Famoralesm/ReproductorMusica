@@ -106,7 +106,7 @@ fun LibraryScreen(
             ) {
                 Column {
                     Text(
-                        text = "SONORA",
+                        text = "VIBRALIBRE",
                         color = PlayerPrimary,
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
@@ -266,7 +266,7 @@ private fun PermissionCard(onRequestPermission: () -> Unit) {
             Text("Tu música comienza aquí", color = PlayerTextPrimary, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(8.dp))
             Text(
-                "Sonora necesita permiso para leer los archivos de audio de tu dispositivo. No copiamos ni enviamos tu música a ningún servidor.",
+                "VibraLibre necesita permiso para leer los archivos de audio de tu dispositivo. No copiamos ni enviamos tu música a ningún servidor.",
                 color = PlayerTextSecondary,
                 style = MaterialTheme.typography.bodyMedium
             )
