@@ -50,6 +50,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import cl.felipemorales.reproductormusica.ui.theme.PlayerOutline
 import cl.felipemorales.reproductormusica.ui.theme.PlayerPrimary
@@ -66,7 +67,7 @@ fun LibraryScreen(
 ) {
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsState()
-    var hasPermission by remember { mutableStateOf(hasAudioPermission()) }
+    var hasPermission by remember { mutableStateOf(hasAudioPermission(context)) }
     var selectedSection by remember { mutableStateOf(LibrarySection.SONGS) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -103,7 +104,7 @@ fun LibraryScreen(
                         color = PlayerPrimary,
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
-                        letterSpacing = androidx.compose.ui.unit.sp(3)
+                        letterSpacing = 3.sp
                     )
                     Text(
                         text = "Tu biblioteca",
@@ -167,12 +168,16 @@ fun LibraryScreen(
                 ) {
                     LibrarySection.entries.forEach { section ->
                         val selected = selectedSection == section
-                        TextButton(
+                        Button(
                             onClick = { selectedSection = section },
                             modifier = Modifier.weight(1f),
-                            colors = ButtonDefaults.textButtonColors(
+                            colors = ButtonDefaults.buttonColors(
                                 containerColor = if (selected) PlayerSurfaceElevated else PlayerSurface,
                                 contentColor = if (selected) PlayerPrimary else PlayerTextSecondary
+                            ),
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                                horizontal = 4.dp,
+                                vertical = 8.dp
                             )
                         ) {
                             Text(section.label, maxLines = 1, style = MaterialTheme.typography.labelLarge)
@@ -398,10 +403,9 @@ private fun requiredAudioPermission(): String =
         Manifest.permission.READ_EXTERNAL_STORAGE
     }
 
-private fun hasAudioPermission(): Boolean {
-    val permission = requiredAudioPermission()
+private fun hasAudioPermission(context: android.content.Context): Boolean {
     return ContextCompat.checkSelfPermission(
-        androidx.compose.ui.platform.LocalContext.current,
-        permission
+        context,
+        requiredAudioPermission()
     ) == PackageManager.PERMISSION_GRANTED
 }
