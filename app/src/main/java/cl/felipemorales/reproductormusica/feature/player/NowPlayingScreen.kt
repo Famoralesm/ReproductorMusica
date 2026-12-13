@@ -81,7 +81,7 @@ fun NowPlayingScreen(
                 duration = if (total == C.TIME_UNSET || total <= 0L) 0f else total.toFloat()
                 if (!dragging) position = controller.currentPosition.coerceAtLeast(0L).toFloat()
                 speed = controller.playbackParameters.speed
-                selectedSpeed = speed
+                if (!speedMenuExpanded) selectedSpeed = speed
                 repeatMode = controller.repeatMode
                 shuffle = controller.shuffleModeEnabled
             }
@@ -265,7 +265,11 @@ private fun SpeedometerIcon(modifier: Modifier = Modifier) {
     }
 }
 
-private fun formatSpeed(speed: Float): String = String.format(java.util.Locale.US, "%.2f×", speed).trimEnd('0').trimEnd('.')
+private fun formatSpeed(speed: Float): String = when (speed) {
+    1f -> "1.0×"
+    2f -> "2.0×"
+    else -> String.format(java.util.Locale.US, "%s×", speed)
+}
 
 private fun formatTime(milliseconds: Long): String {
     val seconds = (milliseconds.coerceAtLeast(0L) / 1000L)
