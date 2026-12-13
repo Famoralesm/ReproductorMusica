@@ -336,10 +336,10 @@ private fun AlbumArtwork(uri: android.net.Uri?, fallbackSymbol: String) {
             runCatching {
                 context.contentResolver.openInputStream(uri)?.use { stream ->
                     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                    stream.mark(64 * 1024)
                     BitmapFactory.decodeStream(stream, null, bounds)
-                    val sampleSize = if (bounds.outWidth > 512 || bounds.outHeight > 512) {
-                        maxOf(1, minOf(bounds.outWidth, bounds.outHeight) / 256)
+                    val largestDimension = maxOf(bounds.outWidth, bounds.outHeight)
+                    val sampleSize = if (largestDimension > 512) {
+                        maxOf(1, largestDimension / 256)
                     } else 1
                     context.contentResolver.openInputStream(uri)?.use { imageStream ->
                         BitmapFactory.decodeStream(
