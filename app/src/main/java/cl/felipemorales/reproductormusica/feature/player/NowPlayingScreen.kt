@@ -17,7 +17,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -62,6 +63,7 @@ fun NowPlayingScreen(
     var repeatMode by remember { mutableStateOf(Player.REPEAT_MODE_OFF) }
     var shuffle by remember { mutableStateOf(false) }
     var dragging by remember { mutableStateOf(false) }
+    var speedMenuExpanded by remember { mutableStateOf(false) }
 
     LaunchedEffect(controller) {
         while (true) {
@@ -173,15 +175,40 @@ fun NowPlayingScreen(
             }
         }
 
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Velocidad de reproducción", color = PlayerTextPrimary, style = MaterialTheme.typography.labelLarge)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f).forEach { rate ->
-                    FilterChip(
-                        selected = speed == rate,
-                        onClick = { controller?.setPlaybackSpeed(rate) },
-                        label = { Text("${rate}x") }
-                    )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("Velocidad", color = PlayerTextPrimary, style = MaterialTheme.typography.labelLarge)
+                Text("Ajusta el ritmo de reproducción", color = PlayerTextSecondary, style = MaterialTheme.typography.labelSmall)
+            }
+            Box {
+                androidx.compose.material3.OutlinedButton(
+                    onClick = { speedMenuExpanded = true },
+                    enabled = controller != null
+                ) {
+                    Text("${formatSpeed(speed)}  ▾", color = PlayerTextPrimary)
+                }
+                DropdownMenu(
+                    expanded = speedMenuExpanded,
+                    onDismissRequest = { speedMenuExpanded = false }
+                ) {
+                    listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f).forEach { rate ->
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    text = if (rate == 1f) "Normal · 1×" else "${formatSpeed(rate)}",
+                                    color = if (speed == rate) PlayerPrimary else PlayerTextPrimary
+                                )
+                            },
+                            onClick = {
+                                controller?.setPlaybackSpeed(rate)
+                                speedMenuExpanded = false
+                            }
+                        )
+                    }
                 }
             }
         }
@@ -192,7 +219,7 @@ fun NowPlayingScreen(
     }
 }
 
-private fun formatTime(milliseconds: Long): String {
+private fun formatSpeed(speed: Float): String = "${speed}×"\n\nprivate fun formatTime(milliseconds: Long): String {
     val seconds = (milliseconds.coerceAtLeast(0L) / 1000L)
     return "%d:%02d".format(seconds / 60L, seconds % 60L)
 }
