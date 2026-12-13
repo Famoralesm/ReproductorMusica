@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import cl.felipemorales.reproductormusica.ui.theme.PlayerBackground
 import cl.felipemorales.reproductormusica.ui.theme.PlayerBackgroundBlue
+import cl.felipemorales.reproductormusica.ui.theme.PlayerBackgroundViolet
 import cl.felipemorales.reproductormusica.ui.theme.PlayerOutline
 import cl.felipemorales.reproductormusica.ui.theme.PlayerPrimary
 import cl.felipemorales.reproductormusica.ui.theme.PlayerSurface
@@ -91,7 +92,7 @@ fun LibraryScreen(
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    colors = listOf(PlayerBackground, PlayerBackgroundBlue, PlayerBackground)
+                    colors = listOf(PlayerBackground, PlayerBackgroundBlue, PlayerBackgroundViolet, PlayerBackground)
                 )
             )
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
