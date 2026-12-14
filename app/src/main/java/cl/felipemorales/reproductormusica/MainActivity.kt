@@ -32,6 +32,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -164,6 +165,7 @@ private fun SonoraRoot(
     onPlayQueue: (List<AudioItem>, Int) -> Unit
 ) {
     var selectedDestination by rememberSaveable { mutableStateOf("home") }
+    val screenStateHolder = rememberSaveableStateHolder()
 
     Scaffold(
         containerColor = PlayerBackground,
@@ -191,24 +193,28 @@ private fun SonoraRoot(
         }
     ) { innerPadding ->
         when (selectedDestination) {
-            "library" -> LibraryScreen(
-                viewModel,
-                Modifier.padding(innerPadding),
-                onPlaySong = { song ->
-                    onPlaySong(song)
-                    selectedDestination = "player"
-                },
-                onPlayQueue = { queue, index ->
-                    onPlayQueue(queue, index)
-                    selectedDestination = "player"
-                }
-            )
-            "player" -> NowPlayingScreen(controller, onBack = { selectedDestination = "library" })
-            else -> {
-            HomeScreen(
-                modifier = Modifier.padding(innerPadding),
-                onOpenLibrary = { selectedDestination = "library" }
-            )
+            "library" -> screenStateHolder.SaveableStateProvider("library") {
+                LibraryScreen(
+                    viewModel,
+                    Modifier.padding(innerPadding),
+                    onPlaySong = { song ->
+                        onPlaySong(song)
+                        selectedDestination = "player"
+                    },
+                    onPlayQueue = { queue, index ->
+                        onPlayQueue(queue, index)
+                        selectedDestination = "player"
+                    }
+                )
+            }
+            "player" -> screenStateHolder.SaveableStateProvider("player") {
+                NowPlayingScreen(controller, onBack = { selectedDestination = "library" })
+            }
+            else -> screenStateHolder.SaveableStateProvider("home") {
+                HomeScreen(
+                    modifier = Modifier.padding(innerPadding),
+                    onOpenLibrary = { selectedDestination = "library" }
+                )
             }
         }
     }
