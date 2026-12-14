@@ -35,6 +35,7 @@ class PlaybackService : MediaSessionService() {
     private var crossfadePrepared = false
     private var crossfadeReady = false
     private var preparedMediaIndex = Player.INDEX_UNSET
+    private var preparedQueue: List<androidx.media3.common.MediaItem> = emptyList()
     private var tickerScheduled = false
     private var outgoingMediaIndex = Player.INDEX_UNSET
     private lateinit var playbackPreferences: android.content.SharedPreferences
@@ -101,6 +102,21 @@ class PlaybackService : MediaSessionService() {
             ) cancelCrossfade()
         }
 
+        override fun onPlaybackParametersChanged(playbackParameters: androidx.media3.common.PlaybackParameters) {
+            if (crossfadePrepared) standbyPlayer.playbackParameters = playbackParameters
+        }
+
+        override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
+            if (crossfadePrepared) cancelCrossfade()
+        }
+
+        override fun onRepeatModeChanged(repeatMode: Int) {
+            if (crossfadePrepared) {
+                if (repeatMode == Player.REPEAT_MODE_ONE) cancelCrossfade()
+                else standbyPlayer.repeatMode = repeatMode
+            }
+        }
+
         override fun onPositionDiscontinuity(
             oldPosition: Player.PositionInfo,
             newPosition: Player.PositionInfo,
@@ -164,7 +180,7 @@ class PlaybackService : MediaSessionService() {
             return
         }
 
-        if (crossfadePrepared && preparedMediaIndex != nextIndex) cancelCrossfade()
+        if (crossfadePrepared && (preparedMediaIndex != nextIndex || preparedQueue != activePlayer.mediaItems)) cancelCrossfade()
         val fadeDuration = min(crossfadeDurationMs, duration / 2L)
         if (fadeDuration <= 0L) return
         val remaining = (duration - activePlayer.currentPosition).coerceAtLeast(0L)
@@ -185,6 +201,7 @@ class PlaybackService : MediaSessionService() {
         crossfadeReady = false
         outgoingMediaIndex = activePlayer.currentMediaItemIndex
         preparedMediaIndex = nextIndex
+        preparedQueue = queue.toList()
 
         standbyPlayer.pause()
         standbyPlayer.clearMediaItems()
@@ -229,6 +246,7 @@ class PlaybackService : MediaSessionService() {
         crossfadePrepared = false
         crossfadeReady = false
         preparedMediaIndex = Player.INDEX_UNSET
+        preparedQueue = emptyList()
         outgoingMediaIndex = Player.INDEX_UNSET
         crossfadeStartPositionMs = 0L
         crossfadeRunDurationMs = 0L
