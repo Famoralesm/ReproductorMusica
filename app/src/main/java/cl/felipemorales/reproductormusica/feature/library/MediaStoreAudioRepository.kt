@@ -146,17 +146,22 @@ class MediaStoreAudioRepository(
                 val genreName = cursor.getString(nameColumn)?.takeIf(String::isNotBlank)
                     ?: "Género desconocido"
                 val membersUri = MediaStore.Audio.Genres.Members.getContentUri("external", genreId)
-                var songCount = 0
+                val songIds = linkedSetOf<Long>()
 
                 context.contentResolver.query(
                     membersUri,
                     arrayOf(MediaStore.Audio.Genres.Members.AUDIO_ID),
                     null, null, null
                 )?.use { members ->
-                    songCount = members.count
+                    val audioIdColumn = members.getColumnIndexOrThrow(MediaStore.Audio.Genres.Members.AUDIO_ID)
+                    while (members.moveToNext()) {
+                        songIds += members.getLong(audioIdColumn)
+                    }
                 }
 
-                if (songCount > 0) genres += GenreItem(genreId, genreName, songCount)
+                if (songIds.isNotEmpty()) {
+                    genres += GenreItem(genreId, genreName, songIds.size, songIds)
+                }
             }
         }
         return genres
