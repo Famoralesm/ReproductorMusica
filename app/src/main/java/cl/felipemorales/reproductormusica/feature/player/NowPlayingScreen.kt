@@ -105,7 +105,6 @@ fun NowPlayingScreen(controller: MediaController?, onBack: () -> Unit) {
     var speedMenuExpanded by remember { mutableStateOf(false) }
     var crossfadeMenuExpanded by remember { mutableStateOf(false) }
     var showThemeSettings by remember { mutableStateOf(false) }
-    var showQueue by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
     var crossfadeSeconds by remember { mutableStateOf(CrossfadePreferences.read(context)) }
@@ -412,13 +411,16 @@ fun NowPlayingScreen(controller: MediaController?, onBack: () -> Unit) {
                     kind = GradientIconKind.EQUALIZER,
                     selected = visualizerEnabled
                 )
-                GradientActionIcon("Cola de reproducción", { showQueue = true }, GradientIconKind.QUEUE)
+                GradientActionIcon(
+                    "Volver a la biblioteca y a tu selección actual",
+                    onBack,
+                    GradientIconKind.QUEUE
+                )
             }
             if (controller == null) CircularProgressIndicator(color = PlayerPrimary)
         }
     }
     if (showThemeSettings) ThemeSettingsDialog(onDismiss = { showThemeSettings = false })
-    if (showQueue && controller != null) PlaybackQueueDialog(controller = controller, onDismiss = { showQueue = false })
 }
 
 @Composable
