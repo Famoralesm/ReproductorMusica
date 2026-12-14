@@ -67,6 +67,7 @@ class MainActivity : ComponentActivity() {
     private var mediaController: MediaController? = null
     private var mediaControllerState by mutableStateOf<MediaController?>(null)
     private var pendingSong: AudioItem? = null
+    private var pendingQueue: Pair<List<AudioItem>, Int>? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -75,7 +76,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             ReproductorMusicaAndroidTheme {
-                SonoraRoot(libraryViewModel, mediaControllerState, onPlaySong = ::playSong)
+                SonoraRoot(libraryViewModel, mediaControllerState, onPlaySong = ::playSong, onPlayQueue = ::playQueue)
             }
         }
     }
@@ -89,7 +90,10 @@ class MainActivity : ComponentActivity() {
             runCatching { future.get() }.onSuccess { controller ->
                 mediaController = controller
                 mediaControllerState = controller
-                pendingSong?.let { song ->
+                pendingQueue?.let { (queue, index) ->
+                    pendingQueue = null
+                    startPlaybackQueue(controller, queue, index)
+                } ?: pendingSong?.let { song ->
                     pendingSong = null
                     startPlayback(controller, song)
                 }
@@ -114,8 +118,23 @@ class MainActivity : ComponentActivity() {
         startPlayback(controller, song)
     }
 
+    private fun playQueue(songs: List<AudioItem>, selectedIndex: Int) {
+        val controller = mediaController
+        if (controller == null) {
+            pendingQueue = songs to selectedIndex
+            pendingSong = null
+            return
+        }
+        startPlaybackQueue(controller, songs, selectedIndex)
+    }
+
     private fun startPlayback(controller: MediaController, song: AudioItem) {
         val songs = libraryViewModel.uiState.value.songs
+        val selectedIndex = songs.indexOfFirst { it.id == song.id }.coerceAtLeast(0)
+        startPlaybackQueue(controller, songs, selectedIndex)
+    }
+
+    private fun startPlaybackQueue(controller: MediaController, songs: List<AudioItem>, selectedIndex: Int) {
         val queue = songs.map { item ->
             val metadata = MediaMetadata.Builder()
                 .setTitle(item.title)
@@ -129,9 +148,8 @@ class MainActivity : ComponentActivity() {
                 .setMediaMetadata(metadata)
                 .build()
         }
-        val selectedIndex = songs.indexOfFirst { it.id == song.id }.coerceAtLeast(0)
         if (queue.isEmpty()) return
-        controller.setMediaItems(queue, selectedIndex, 0L)
+        controller.setMediaItems(queue, selectedIndex.coerceIn(queue.indices), 0L)
         controller.prepare()
         controller.play()
     }
@@ -141,7 +159,8 @@ class MainActivity : ComponentActivity() {
 private fun SonoraRoot(
     viewModel: LibraryViewModel,
     controller: MediaController?,
-    onPlaySong: (AudioItem) -> Unit
+    onPlaySong: (AudioItem) -> Unit,
+    onPlayQueue: (List<AudioItem>, Int) -> Unit
 ) {
     var selectedDestination by rememberSaveable { mutableStateOf("home") }
 
@@ -176,6 +195,10 @@ private fun SonoraRoot(
                 Modifier.padding(innerPadding),
                 onPlaySong = { song ->
                     onPlaySong(song)
+                    selectedDestination = "player"
+                },
+                onPlayQueue = { queue, index ->
+                    onPlayQueue(queue, index)
                     selectedDestination = "player"
                 }
             )

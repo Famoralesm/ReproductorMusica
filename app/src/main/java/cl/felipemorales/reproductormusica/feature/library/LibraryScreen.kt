@@ -81,7 +81,10 @@ import kotlinx.coroutines.withContext
 fun LibraryScreen(
     viewModel: LibraryViewModel,
     modifier: Modifier = Modifier,
-    onPlaySong: (AudioItem) -> Unit = {}
+    onPlaySong: (AudioItem) -> Unit = {},
+    onPlayQueue: (List<AudioItem>, Int) -> Unit = { queue, index ->
+        queue.getOrNull(index)?.let(onPlaySong)
+    }
 ) {
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsState()
@@ -359,7 +362,7 @@ fun LibraryScreen(
                                     AudioRow(
                                         track.title, "${track.artist} · ${track.album}",
                                         track.artworkUri?.let(Uri::parse), track.durationMs.toTrackDuration(),
-                                        onClick = { onPlaySong(song) },
+                                        onClick = { onPlayQueue(playlistTracks.map { it.toAudioItem() }, index) },
                                         trailingContent = {
                                             Row {
                                                 TextButton(onClick = { selectedPlaylistId?.let { viewModel.movePlaylistSong(it, playlistTracks, index, index - 1) } }, enabled = index > 0) { Text("↑", color = PlayerPrimary) }
