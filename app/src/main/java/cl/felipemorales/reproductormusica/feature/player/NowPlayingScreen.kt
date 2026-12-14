@@ -9,6 +9,7 @@ import android.os.Looper
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -73,6 +74,7 @@ import kotlinx.coroutines.delay
 import cl.felipemorales.reproductormusica.ui.theme.*
 import cl.felipemorales.reproductormusica.ui.VibraLibreBackground
 import cl.felipemorales.reproductormusica.playback.PlaybackAudioSession
+import cl.felipemorales.reproductormusica.playback.CrossfadePreferences
 import kotlin.math.hypot
 
 private val VibraGradient
@@ -92,8 +94,13 @@ fun NowPlayingScreen(controller: MediaController?, onBack: () -> Unit) {
     var shuffle by remember { mutableStateOf(false) }
     var dragging by remember { mutableStateOf(false) }
     var speedMenuExpanded by remember { mutableStateOf(false) }
+    var crossfadeMenuExpanded by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
+    var crossfadeSeconds by remember { mutableStateOf(CrossfadePreferences.read(context)) }
+    val playbackPreferences = remember(context) {
+        context.getSharedPreferences(CrossfadePreferences.FILE_NAME, android.content.Context.MODE_PRIVATE)
+    }
     val audioSessionId by PlaybackAudioSession.audioSessionId.collectAsState()
     var visualizerEnabled by rememberSaveable { mutableStateOf(false) }
     var hasRecordPermission by remember {
@@ -233,12 +240,12 @@ fun NowPlayingScreen(controller: MediaController?, onBack: () -> Unit) {
                 }
                 IconButton(onClick = { controller?.seekToPrevious() }, modifier = Modifier.size(52.dp)) {
                     Surface(
-                        modifier = Modifier.size(48.dp),
+                        modifier = Modifier.size(48.dp).offset(y = 2.dp),
                         shape = CircleShape,
                         color = PlayerSurface.copy(alpha = 0.30f),
                         border = androidx.compose.foundation.BorderStroke(1.8.dp, VibraGradient)
                     ) {
-                        Box(Modifier.fillMaxSize().offset(y = 2.dp), contentAlignment = Alignment.Center) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             Text("|◀", color = PlayerTextPrimary, style = MaterialTheme.typography.headlineSmall)
                         }
                     }
@@ -264,12 +271,12 @@ fun NowPlayingScreen(controller: MediaController?, onBack: () -> Unit) {
                 }
                 IconButton(onClick = { controller?.seekToNext() }, modifier = Modifier.size(52.dp)) {
                     Surface(
-                        modifier = Modifier.size(48.dp),
+                        modifier = Modifier.size(48.dp).offset(y = 2.dp),
                         shape = CircleShape,
                         color = PlayerSurface.copy(alpha = 0.30f),
                         border = androidx.compose.foundation.BorderStroke(1.8.dp, VibraGradient)
                     ) {
-                        Box(Modifier.fillMaxSize().offset(y = 2.dp), contentAlignment = Alignment.Center) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             Text("▶|", color = PlayerTextPrimary, style = MaterialTheme.typography.headlineSmall)
                         }
                     }
@@ -332,6 +339,51 @@ fun NowPlayingScreen(controller: MediaController?, onBack: () -> Unit) {
                         ) { Text("Usar", fontWeight = FontWeight.Bold) }
                     }
                 }
+                Box {
+                    GradientActionIcon(
+                        contentDescription = "Crossfade: ${if (crossfadeSeconds == 0) "desactivado" else "$crossfadeSeconds segundos"}",
+                        onClick = { crossfadeMenuExpanded = true },
+                        kind = GradientIconKind.CROSSFADE,
+                        selected = crossfadeSeconds > 0
+                    )
+                    DropdownMenu(
+                        expanded = crossfadeMenuExpanded,
+                        onDismissRequest = { crossfadeMenuExpanded = false },
+                        modifier = Modifier.background(Color(0xE6101830), RoundedCornerShape(18.dp))
+                            .border(1.dp, VibraGradient, RoundedCornerShape(18.dp)),
+                        containerColor = Color.Transparent,
+                        tonalElevation = 0.dp,
+                        shadowElevation = 10.dp,
+                        shape = RoundedCornerShape(18.dp)
+                    ) {
+                        Text(
+                            "CROSSFADE",
+                            Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
+                            color = PlayerPrimary,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.5.sp
+                        )
+                        CrossfadePreferences.OPTIONS_SECONDS.forEach { seconds ->
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        if (seconds == 0) "Desactivado" else "$seconds segundos",
+                                        color = if (crossfadeSeconds == seconds) PlayerPrimary else PlayerTextPrimary,
+                                        fontWeight = if (crossfadeSeconds == seconds) FontWeight.Bold else FontWeight.Normal
+                                    )
+                                },
+                                onClick = {
+                                    crossfadeSeconds = seconds
+                                    playbackPreferences.edit()
+                                        .putInt(CrossfadePreferences.KEY_CROSSFADE_SECONDS, seconds)
+                                        .apply()
+                                    crossfadeMenuExpanded = false
+                                }
+                            )
+                        }
+                    }
+                }
                 GradientActionIcon(
                     contentDescription = if (visualizerEnabled) "Desactivar visualizador" else "Activar visualizador",
                     onClick = {
@@ -370,11 +422,12 @@ private fun NeonProgressSlider(
             val x = left + (right - left) * fraction
             if (fraction > 0f) {
                 // Halo amplio y núcleo opaco: el tramo reproducido debe verse fluorescente, no lavado.
-                drawLine(active, androidx.compose.ui.geometry.Offset(left, y), androidx.compose.ui.geometry.Offset(x, y), 25.dp.toPx(), StrokeCap.Round, alpha = 0.58f)
-                drawLine(active, androidx.compose.ui.geometry.Offset(left, y), androidx.compose.ui.geometry.Offset(x, y), 15.dp.toPx(), StrokeCap.Round, alpha = 0.92f)
-                drawLine(active, androidx.compose.ui.geometry.Offset(left, y), androidx.compose.ui.geometry.Offset(x, y), 8.dp.toPx(), StrokeCap.Round)
-                drawCircle(Color(0xFF55C8FF), 12.dp.toPx(), androidx.compose.ui.geometry.Offset(x, y), alpha = 0.78f)
-                drawCircle(Color.White, 4.5.dp.toPx(), androidx.compose.ui.geometry.Offset(x, y))
+                drawLine(active, androidx.compose.ui.geometry.Offset(left, y), androidx.compose.ui.geometry.Offset(x, y), 34.dp.toPx(), StrokeCap.Round, alpha = 0.42f)
+                drawLine(active, androidx.compose.ui.geometry.Offset(left, y), androidx.compose.ui.geometry.Offset(x, y), 23.dp.toPx(), StrokeCap.Round, alpha = 0.72f)
+                drawLine(active, androidx.compose.ui.geometry.Offset(left, y), androidx.compose.ui.geometry.Offset(x, y), 13.dp.toPx(), StrokeCap.Round)
+                drawLine(Brush.horizontalGradient(listOf(Color(0xFFB8F1FF), Color(0xFFE2C9FF))), androidx.compose.ui.geometry.Offset(left, y), androidx.compose.ui.geometry.Offset(x, y), 5.dp.toPx(), StrokeCap.Round)
+                drawCircle(Color(0xFF55C8FF), 13.dp.toPx(), androidx.compose.ui.geometry.Offset(x, y), alpha = 0.94f)
+                drawCircle(Color.White, 5.dp.toPx(), androidx.compose.ui.geometry.Offset(x, y))
             }
         }
         Slider(
@@ -427,7 +480,7 @@ private fun VisualizerBars(values: List<Float>) {
     }
 }
 
-private enum class GradientIconKind { EQUALIZER, QUEUE }
+private enum class GradientIconKind { EQUALIZER, QUEUE, CROSSFADE }
 
 @Composable
 private fun GradientActionIcon(
@@ -451,12 +504,24 @@ private fun GradientActionIcon(
                     val h = size.height * fraction
                     drawRoundRect(VibraGradient, androidx.compose.ui.geometry.Offset(size.width * (0.10f + index * 0.24f), (size.height - h) / 2f), androidx.compose.ui.geometry.Size(size.width * 0.17f, h), androidx.compose.ui.geometry.CornerRadius(3.dp.toPx()), alpha = alpha)
                 }
-            } else {
+            } else if (kind == GradientIconKind.QUEUE) {
                 for (index in 0..2) {
                     val y = size.height * (0.24f + index * 0.27f)
                     drawLine(VibraGradient, androidx.compose.ui.geometry.Offset(size.width * 0.28f, y), androidx.compose.ui.geometry.Offset(size.width * 0.88f, y), 2.dp.toPx(), StrokeCap.Round, alpha = alpha)
                     drawCircle(PlayerPrimary.copy(alpha = alpha), 1.6.dp.toPx(), androidx.compose.ui.geometry.Offset(size.width * 0.12f, y))
                 }
+            } else {
+                val stroke = 2.2.dp.toPx()
+                val upperStart = androidx.compose.ui.geometry.Offset(size.width * 0.16f, size.height * 0.34f)
+                val upperEnd = androidx.compose.ui.geometry.Offset(size.width * 0.84f, size.height * 0.34f)
+                val lowerStart = androidx.compose.ui.geometry.Offset(size.width * 0.84f, size.height * 0.68f)
+                val lowerEnd = androidx.compose.ui.geometry.Offset(size.width * 0.16f, size.height * 0.68f)
+                drawLine(VibraGradient, upperStart, upperEnd, stroke, StrokeCap.Round, alpha = alpha)
+                drawLine(VibraGradient, upperEnd, androidx.compose.ui.geometry.Offset(size.width * 0.66f, size.height * 0.16f), stroke, StrokeCap.Round, alpha = alpha)
+                drawLine(VibraGradient, upperEnd, androidx.compose.ui.geometry.Offset(size.width * 0.66f, size.height * 0.52f), stroke, StrokeCap.Round, alpha = alpha)
+                drawLine(VibraGradient, lowerStart, lowerEnd, stroke, StrokeCap.Round, alpha = alpha)
+                drawLine(VibraGradient, lowerEnd, androidx.compose.ui.geometry.Offset(size.width * 0.34f, size.height * 0.50f), stroke, StrokeCap.Round, alpha = alpha)
+                drawLine(VibraGradient, lowerEnd, androidx.compose.ui.geometry.Offset(size.width * 0.34f, size.height * 0.86f), stroke, StrokeCap.Round, alpha = alpha)
             }
         }
     }
