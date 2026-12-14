@@ -147,8 +147,8 @@ private suspend fun copyToMusicFolder(context: Context, source: Uri): Uri = with
     val values = ContentValues().apply {
         put(MediaStore.Audio.Media.DISPLAY_NAME, name)
         put(MediaStore.Audio.Media.MIME_TYPE, mimeType)
-        put(MediaStore.Audio.Media.RELATIVE_PATH, Environment.DIRECTORY_MUSIC + "/VibraLibre/Importadas")
-        put(MediaStore.Audio.Media.IS_PENDING, 1)
+        put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_MUSIC + "/VibraLibre/Importadas")
+        put(MediaStore.MediaColumns.IS_PENDING, 1)
     }
     val destination = context.contentResolver.insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, values)
         ?: error("No se pudo crear el archivo de destino")

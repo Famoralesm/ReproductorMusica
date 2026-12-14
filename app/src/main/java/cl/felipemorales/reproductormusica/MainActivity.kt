@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -230,7 +232,7 @@ private fun HomeScreen(modifier: Modifier = Modifier, onOpenLibrary: () -> Unit)
     var showImportDialog by rememberSaveable { mutableStateOf(false) }
     VibraLibreBackground(modifier.fillMaxSize()) {
         Column(
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
                 .padding(horizontal = 24.dp, vertical = 22.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)
@@ -238,7 +240,6 @@ private fun HomeScreen(modifier: Modifier = Modifier, onOpenLibrary: () -> Unit)
             Text("VibraLibre", color = PlayerPrimary, fontWeight = FontWeight.Bold)
             Text("Tu música.\nA tu manera.", color = PlayerTextPrimary, style = androidx.compose.material3.MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
             Text("Tu música, libre y a tu manera. Sin anuncios, sin cuentas y sin depender de internet.", color = PlayerTextSecondary, style = androidx.compose.material3.MaterialTheme.typography.bodyLarge)
-            Spacer(Modifier.weight(1f))
             Column(
                 modifier = Modifier.fillMaxWidth().background(PlayerSurface.copy(alpha = 0.38f), RoundedCornerShape(24.dp)).padding(22.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
