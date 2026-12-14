@@ -29,6 +29,8 @@ class PlaybackService : MediaSessionService() {
     private var crossfadeDurationMs = 0L
     private var crossfadeStartPositionMs = 0L
     private var crossfadeRunDurationMs = 0L
+    private var activeAudioSessionId = 0
+    private var standbyAudioSessionId = 0
     private var crossfadeInProgress = false
     private var outgoingMediaId: String? = null
     private lateinit var playbackPreferences: android.content.SharedPreferences
@@ -88,16 +90,17 @@ class PlaybackService : MediaSessionService() {
     override fun onCreate() {
         super.onCreate()
         val audioManager = getSystemService(AUDIO_SERVICE) as AudioManager
-        val sessionId = audioManager.generateAudioSessionId()
+        activeAudioSessionId = audioManager.generateAudioSessionId()
+        standbyAudioSessionId = audioManager.generateAudioSessionId()
 
-        activePlayer = createPlayer(sessionId, handleAudioFocus = true)
-        standbyPlayer = createPlayer(0, handleAudioFocus = false)
+        activePlayer = createPlayer(activeAudioSessionId, handleAudioFocus = true)
+        standbyPlayer = createPlayer(standbyAudioSessionId, handleAudioFocus = false)
         activePlayer.addListener(playerListener)
         mediaSession = MediaSession.Builder(this, activePlayer).build()
 
         crossfadeDurationMs = CrossfadePreferences.read(this) * 1_000L
         playbackPreferences = CrossfadePreferences.observe(this, preferencesListener)
-        PlaybackAudioSession.publish(sessionId)
+        PlaybackAudioSession.publish(activeAudioSessionId)
         mainHandler.post(crossfadeTicker)
     }
 
@@ -120,9 +123,11 @@ class PlaybackService : MediaSessionService() {
         val nextIndex = activePlayer.nextMediaItemIndex
         if (nextIndex == Player.INDEX_UNSET || nextIndex == activePlayer.currentMediaItemIndex) return
 
-        val startAt = (duration - crossfadeDurationMs).coerceAtLeast(0L)
+        val fadeDuration = min(crossfadeDurationMs, duration / 2L)
+        if (fadeDuration <= 0L) return
+        val startAt = duration - fadeDuration
         if (activePlayer.currentPosition >= startAt) {
-            beginCrossfade(nextIndex, (duration - activePlayer.currentPosition).coerceAtLeast(1L))
+            beginCrossfade(nextIndex, min(fadeDuration, (duration - activePlayer.currentPosition).coerceAtLeast(1L)))
         }
     }
 
@@ -133,7 +138,7 @@ class PlaybackService : MediaSessionService() {
         crossfadeInProgress = true
         outgoingMediaId = activePlayer.currentMediaItem?.mediaId
         crossfadeStartPositionMs = activePlayer.currentPosition
-        crossfadeRunDurationMs = min(crossfadeDurationMs, remainingMs).coerceAtLeast(1L)
+        crossfadeRunDurationMs = remainingMs.coerceAtLeast(1L)
 
         standbyPlayer.pause()
         standbyPlayer.clearMediaItems()
@@ -169,7 +174,10 @@ class PlaybackService : MediaSessionService() {
         outgoingMediaId = null
         crossfadeStartPositionMs = 0L
         crossfadeRunDurationMs = 0L
-        PlaybackAudioSession.publish(activePlayer.audioSessionId)
+        val previousSessionId = activeAudioSessionId
+        activeAudioSessionId = standbyAudioSessionId
+        standbyAudioSessionId = previousSessionId
+        PlaybackAudioSession.publish(activeAudioSessionId)
     }
 
     private fun cancelCrossfade() {
