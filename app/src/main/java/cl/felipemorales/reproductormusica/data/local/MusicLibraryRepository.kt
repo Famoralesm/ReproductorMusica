@@ -27,6 +27,11 @@ class MusicLibraryRepository(
     suspend fun deletePlaylist(playlistId: Long) = dao.deletePlaylist(playlistId)
     suspend fun addTrack(track: PlaylistTrackEntity) = dao.addTrack(track)
     suspend fun removeTrack(playlistId: Long, songId: Long) = dao.removeTrack(playlistId, songId)
-    suspend fun updateTrackPosition(playlistId: Long, songId: Long, position: Int) =
-        dao.updateTrackPosition(playlistId, songId, position)
+    suspend fun swapTrackPositions(
+        playlistId: Long,
+        firstSongId: Long,
+        secondSongId: Long,
+        firstPosition: Int,
+        secondPosition: Int
+    ) = dao.swapTrackPositions(playlistId, firstSongId, secondSongId, firstPosition, secondPosition)
 }

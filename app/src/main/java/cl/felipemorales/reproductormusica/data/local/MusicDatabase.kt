@@ -12,6 +12,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName = "favorites")
@@ -91,10 +92,33 @@ interface MusicLibraryDao {
     suspend fun addTrack(track: PlaylistTrackEntity)
 
     @Query("DELETE FROM playlist_tracks WHERE playlistId = :playlistId AND songId = :songId")
-    suspend fun removeTrack(playlistId: Long, songId: Long)
+    suspend fun deleteTrack(playlistId: Long, songId: Long)
+
+    @Query("SELECT * FROM playlist_tracks WHERE playlistId = :playlistId ORDER BY position ASC")
+    suspend fun getPlaylistTracksOnce(playlistId: Long): List<PlaylistTrackEntity>
 
     @Query("UPDATE playlist_tracks SET position = :position WHERE playlistId = :playlistId AND songId = :songId")
     suspend fun updateTrackPosition(playlistId: Long, songId: Long, position: Int)
+
+    @Transaction
+    suspend fun removeTrack(playlistId: Long, songId: Long) {
+        deleteTrack(playlistId, songId)
+        getPlaylistTracksOnce(playlistId).forEachIndexed { index, track ->
+            updateTrackPosition(playlistId, track.songId, index)
+        }
+    }
+
+    @Transaction
+    suspend fun swapTrackPositions(
+        playlistId: Long,
+        firstSongId: Long,
+        secondSongId: Long,
+        firstPosition: Int,
+        secondPosition: Int
+    ) {
+        updateTrackPosition(playlistId, firstSongId, secondPosition)
+        updateTrackPosition(playlistId, secondSongId, firstPosition)
+    }
 }
 
 @Database(

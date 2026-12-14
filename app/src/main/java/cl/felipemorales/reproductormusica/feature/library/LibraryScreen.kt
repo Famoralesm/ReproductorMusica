@@ -275,7 +275,7 @@ fun LibraryScreen(
                                 val song = favorite.toAudioItem()
                                 AudioRow(
                                     favorite.title, "${favorite.artist} · ${favorite.album}",
-                                    favorite.artworkUri?.let(Uri::parse), favorite.durationMs.toTrackDuration(),
+                                    favorite.artworkUri?.let { Uri.parse(it) }, favorite.durationMs.toTrackDuration(),
                                     onClick = { onPlaySong(song) },
                                     trailingContent = {
                                         TextButton(onClick = { viewModel.toggleFavorite(song) }) {

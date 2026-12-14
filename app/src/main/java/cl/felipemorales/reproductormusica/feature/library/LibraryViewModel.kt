@@ -99,8 +99,7 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch {
             val moved = tracks[from]
             val displaced = tracks[to]
-            musicRepository.updateTrackPosition(playlistId, moved.songId, to)
-            musicRepository.updateTrackPosition(playlistId, displaced.songId, from)
+            musicRepository.swapTrackPositions(playlistId, moved.songId, displaced.songId, from, to)
         }
     }
 }
