@@ -32,7 +32,7 @@ class PlaybackService : MediaSessionService() {
     private var activeAudioSessionId = 0
     private var standbyAudioSessionId = 0
     private var crossfadeInProgress = false
-    private var outgoingMediaId: String? = null
+    private var outgoingMediaIndex = Player.INDEX_UNSET
     private lateinit var playbackPreferences: android.content.SharedPreferences
 
     private val preferencesListener =
@@ -70,7 +70,7 @@ class PlaybackService : MediaSessionService() {
         }
 
         override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) {
-            if (crossfadeInProgress && mediaItem?.mediaId != outgoingMediaId) cancelCrossfade()
+            if (crossfadeInProgress && activePlayer.currentMediaItemIndex != outgoingMediaIndex) cancelCrossfade()
         }
 
         override fun onPositionDiscontinuity(
@@ -136,7 +136,7 @@ class PlaybackService : MediaSessionService() {
         if (queue.isEmpty() || nextIndex !in queue.indices) return
 
         crossfadeInProgress = true
-        outgoingMediaId = activePlayer.currentMediaItem?.mediaId
+        outgoingMediaIndex = activePlayer.currentMediaItemIndex
         crossfadeStartPositionMs = activePlayer.currentPosition
         crossfadeRunDurationMs = remainingMs.coerceAtLeast(1L)
 
@@ -171,7 +171,7 @@ class PlaybackService : MediaSessionService() {
         standbyPlayer.clearMediaItems()
 
         crossfadeInProgress = false
-        outgoingMediaId = null
+        outgoingMediaIndex = Player.INDEX_UNSET
         crossfadeStartPositionMs = 0L
         crossfadeRunDurationMs = 0L
         val previousSessionId = activeAudioSessionId
