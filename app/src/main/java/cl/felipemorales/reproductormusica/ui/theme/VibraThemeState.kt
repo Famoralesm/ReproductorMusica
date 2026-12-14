@@ -15,10 +15,10 @@ enum class VibraTheme(
     val images: List<Int>
 ) {
     GALAXY("Galaxia", Color(0xFF55C8FF), Color(0xFF9B6BFF), Color(0xFF17103A), listOf(cl.felipemorales.reproductormusica.R.drawable.universo)),
-    FOREST("Bosque eléctrico", Color(0xFF75F06A), Color(0xFF00D6A3), Color(0xFF082B27), listOf(cl.felipemorales.reproductormusica.R.drawable.vibra_bosque)),
-    DESERT("Desierto", Color(0xFFFFC46B), Color(0xFFFF7A45), Color(0xFF382014), listOf(cl.felipemorales.reproductormusica.R.drawable.vibra_desierto)),
-    RIVER("Río", Color(0xFF55F0D0), Color(0xFF398DFF), Color(0xFF082B39), listOf(cl.felipemorales.reproductormusica.R.drawable.vibra_rio)),
-    OCEAN("Océano", Color(0xFF48CFFF), Color(0xFF176BFF), Color(0xFF061D43), listOf(cl.felipemorales.reproductormusica.R.drawable.vibra_mar))
+    FOREST("Bosque eléctrico", Color(0xFF75F06A), Color(0xFF00D6A3), Color(0xFF082B27), listOf(cl.felipemorales.reproductormusica.R.drawable.vibra_bosque, cl.felipemorales.reproductormusica.R.drawable.vibra_bosque2)),
+    DESERT("Desierto", Color(0xFFFFC46B), Color(0xFFFF7A45), Color(0xFF382014), listOf(cl.felipemorales.reproductormusica.R.drawable.vibra_desierto, cl.felipemorales.reproductormusica.R.drawable.vibra_desierto2, cl.felipemorales.reproductormusica.R.drawable.vibra_desierto3)),
+    RIVER("Río", Color(0xFF55F0D0), Color(0xFF398DFF), Color(0xFF082B39), listOf(cl.felipemorales.reproductormusica.R.drawable.vibra_rio, cl.felipemorales.reproductormusica.R.drawable.vibra_rio2, cl.felipemorales.reproductormusica.R.drawable.vibra_rio3)),
+    OCEAN("Océano", Color(0xFF48CFFF), Color(0xFF176BFF), Color(0xFF061D43), listOf(cl.felipemorales.reproductormusica.R.drawable.vibra_mar, cl.felipemorales.reproductormusica.R.drawable.vibra_mar2, cl.felipemorales.reproductormusica.R.drawable.vibra_mar3))
 }
 
 object VibraThemeState {
