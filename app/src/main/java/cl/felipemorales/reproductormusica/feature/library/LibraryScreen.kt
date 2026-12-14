@@ -108,11 +108,13 @@ fun LibraryScreen(
     var selectedSection by rememberSaveable { mutableStateOf(LibrarySection.SONGS) }
     var selectedArtistName by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedArtistAlbum by rememberSaveable { mutableStateOf<String?>(null) }
+    var selectedAlbumId by rememberSaveable { mutableStateOf<Long?>(null) }
     var selectedFolderId by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedGenreId by rememberSaveable { mutableStateOf<Long?>(null) }
     LaunchedEffect(selectedSection) {
         selectedArtistName = null
         selectedArtistAlbum = null
+        selectedAlbumId = null
         selectedFolderId = null
         selectedGenreId = null
     }
@@ -263,9 +265,62 @@ fun LibraryScreen(
                         }
                     }
                     LibrarySection.ALBUMS -> {
-                        if (uiState.albums.isEmpty()) item { EmptyState("No encontramos álbumes", "Los álbumes aparecerán cuando los archivos tengan metadatos disponibles.") }
-                        else items(uiState.albums, key = { it.id }) { album ->
-                            AudioRow(album.title, "${album.artist} · ${album.songCount} canciones", album.artworkUri)
+                        val albumId = selectedAlbumId
+                        if (albumId == null) {
+                            if (uiState.albums.isEmpty()) {
+                                item { EmptyState("No encontramos álbumes", "Los álbumes aparecerán cuando los archivos tengan metadatos disponibles.") }
+                            } else {
+                                items(uiState.albums, key = { it.id }) { album ->
+                                    AudioRow(
+                                        album.title,
+                                        "${album.artist} · ${album.songCount} canciones",
+                                        album.artworkUri,
+                                        onClick = { selectedAlbumId = album.id }
+                                    )
+                                }
+                            }
+                        } else {
+                            val album = uiState.albums.firstOrNull { it.id == albumId }
+                            val albumSongs = uiState.songs.filter { it.albumId == albumId }
+                            item {
+                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    TextButton(onClick = { selectedAlbumId = null }) {
+                                        Text("← Todos los álbumes", color = PlayerPrimary)
+                                    }
+                                    Text(
+                                        album?.title ?: "Álbum",
+                                        color = PlayerTextPrimary,
+                                        style = MaterialTheme.typography.titleLarge,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        "${albumSongs.size} canciones · ${album?.artist ?: "Artista desconocido"}",
+                                        color = PlayerTextSecondary,
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                    if (albumSongs.isNotEmpty()) {
+                                        TextButton(onClick = { onPlayQueue(albumSongs, 0) }) {
+                                            Text("▶ Reproducir álbum completo", color = PlayerPrimary)
+                                        }
+                                    }
+                                }
+                            }
+                            if (albumSongs.isEmpty()) {
+                                item { EmptyState("Álbum sin canciones", "No encontramos canciones disponibles para este álbum. Actualiza la biblioteca e inténtalo nuevamente.", "Actualizar", viewModel::refreshLibrary) }
+                            } else {
+                                items(albumSongs, key = { it.id }) { song ->
+                                    AudioRow(
+                                        song.title,
+                                        song.artist,
+                                        song.artworkUri,
+                                        song.durationMs.toTrackDuration(),
+                                        onClick = {
+                                            val index = albumSongs.indexOfFirst { it.id == song.id }
+                                            onPlayQueue(albumSongs, index)
+                                        }
+                                    )
+                                }
+                            }
                         }
                     }
                     LibrarySection.ARTISTS -> {
