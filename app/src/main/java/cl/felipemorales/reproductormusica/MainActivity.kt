@@ -50,6 +50,7 @@ import cl.felipemorales.reproductormusica.feature.library.LibraryScreen
 import cl.felipemorales.reproductormusica.feature.library.LibraryViewModel
 import cl.felipemorales.reproductormusica.playback.PlaybackService
 import cl.felipemorales.reproductormusica.feature.player.NowPlayingScreen
+import cl.felipemorales.reproductormusica.ui.VibraLibreBackground
 import cl.felipemorales.reproductormusica.ui.theme.PlayerBackground
 import cl.felipemorales.reproductormusica.ui.theme.PlayerBackgroundBlue
 import cl.felipemorales.reproductormusica.ui.theme.PlayerBackgroundViolet
