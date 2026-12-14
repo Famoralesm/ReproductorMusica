@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.ui.Modifier
-import cl.felipemorales.reproductormusica.ui.vibraMenuSurface
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -20,7 +18,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.shape.RoundedCornerShape
 import cl.felipemorales.reproductormusica.ui.theme.PlayerBackground
 import cl.felipemorales.reproductormusica.ui.theme.PlayerPrimary
 import cl.felipemorales.reproductormusica.ui.theme.PlayerTextPrimary
