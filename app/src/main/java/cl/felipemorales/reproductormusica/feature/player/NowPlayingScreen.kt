@@ -403,16 +403,23 @@ private fun VisualizerBars(values: List<Float>) {
             val topLeft = androidx.compose.ui.geometry.Offset(index * (width + gap), (size.height - height) / 2f)
             val barSize = androidx.compose.ui.geometry.Size(width, height)
             val radius = androidx.compose.ui.geometry.CornerRadius(width / 2f)
-            val glowInset = 4.dp.toPx()
+            val outerGlow = 7.dp.toPx()
+            val innerGlow = 3.5.dp.toPx()
             drawRoundRect(
                 VibraGradient,
-                androidx.compose.ui.geometry.Offset(topLeft.x - glowInset, topLeft.y - glowInset),
-                androidx.compose.ui.geometry.Size(barSize.width + glowInset * 2f, barSize.height + glowInset * 2f),
-                androidx.compose.ui.geometry.CornerRadius(width / 2f + glowInset),
-                alpha = 0.20f
+                androidx.compose.ui.geometry.Offset(topLeft.x - outerGlow, topLeft.y - outerGlow),
+                androidx.compose.ui.geometry.Size(barSize.width + outerGlow * 2f, barSize.height + outerGlow * 2f),
+                androidx.compose.ui.geometry.CornerRadius(width / 2f + outerGlow),
+                alpha = 0.16f
             )
-            drawRoundRect(VibraGradient, topLeft, barSize, radius, alpha = 0.58f)
-            drawRoundRect(VibraGradient, topLeft, barSize, radius, alpha = 1f)
+            drawRoundRect(
+                VibraGradient,
+                androidx.compose.ui.geometry.Offset(topLeft.x - innerGlow, topLeft.y - innerGlow),
+                androidx.compose.ui.geometry.Size(barSize.width + innerGlow * 2f, barSize.height + innerGlow * 2f),
+                androidx.compose.ui.geometry.CornerRadius(width / 2f + innerGlow),
+                alpha = 0.34f
+            )
+            drawRoundRect(VibraGradient, topLeft, barSize, radius, alpha = 0.96f)
         }
     }
 }
