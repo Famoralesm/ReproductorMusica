@@ -274,7 +274,7 @@ fun NowPlayingScreen(controller: MediaController?, onBack: () -> Unit) {
                 }
                 IconButton(onClick = { controller?.seekToNext() }, modifier = Modifier.size(52.dp)) {
                     Surface(
-                        modifier = Modifier.size(48.dp).offset(y = 4.dp),
+                        modifier = Modifier.size(48.dp),
                         shape = CircleShape,
                         color = PlayerSurface.copy(alpha = 0.30f),
                         border = androidx.compose.foundation.BorderStroke(1.8.dp, VibraGradient)
