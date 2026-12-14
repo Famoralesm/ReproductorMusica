@@ -32,6 +32,9 @@ class PlaybackService : MediaSessionService() {
     private var activeAudioSessionId = 0
     private var standbyAudioSessionId = 0
     private var crossfadeInProgress = false
+    private var crossfadePrepared = false
+    private var crossfadeReady = false
+    private var preparedMediaIndex = Player.INDEX_UNSET
     private var tickerScheduled = false
     private var outgoingMediaIndex = Player.INDEX_UNSET
     private lateinit var playbackPreferences: android.content.SharedPreferences
@@ -66,6 +69,18 @@ class PlaybackService : MediaSessionService() {
         }
     }
 
+    private val standbyListener = object : Player.Listener {
+        override fun onPlaybackStateChanged(playbackState: Int) {
+            if (crossfadePrepared && playbackState == Player.STATE_READY) {
+                crossfadeReady = true
+            }
+        }
+
+        override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+            cancelCrossfade()
+        }
+    }
+
     private val playerListener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             if (crossfadeInProgress) {
@@ -80,7 +95,9 @@ class PlaybackService : MediaSessionService() {
         }
 
         override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) {
-            if (crossfadeInProgress && activePlayer.currentMediaItemIndex != outgoingMediaIndex) cancelCrossfade()
+            if ((crossfadePrepared || crossfadeInProgress) &&
+                activePlayer.currentMediaItemIndex != outgoingMediaIndex
+            ) cancelCrossfade()
         }
 
         override fun onPositionDiscontinuity(
@@ -88,7 +105,7 @@ class PlaybackService : MediaSessionService() {
             newPosition: Player.PositionInfo,
             reason: Int
         ) {
-            if (crossfadeInProgress &&
+            if ((crossfadePrepared || crossfadeInProgress) &&
                 (reason == Player.DISCONTINUITY_REASON_SEEK ||
                     reason == Player.DISCONTINUITY_REASON_SEEK_ADJUSTMENT)
             ) {
@@ -106,6 +123,7 @@ class PlaybackService : MediaSessionService() {
         activePlayer = createPlayer(activeAudioSessionId, handleAudioFocus = true)
         standbyPlayer = createPlayer(standbyAudioSessionId, handleAudioFocus = false)
         activePlayer.addListener(playerListener)
+        standbyPlayer.addListener(standbyListener)
         mediaSession = MediaSession.Builder(this, activePlayer).build()
 
         crossfadeDurationMs = CrossfadePreferences.read(this) * 1_000L
@@ -132,29 +150,40 @@ class PlaybackService : MediaSessionService() {
 
     private fun monitorCrossfade() {
         if (crossfadeDurationMs <= 0L || crossfadeInProgress || !activePlayer.isPlaying) return
-        if (activePlayer.repeatMode == Player.REPEAT_MODE_ONE) return
+        if (activePlayer.repeatMode == Player.REPEAT_MODE_ONE) {
+            if (crossfadePrepared) cancelCrossfade()
+            return
+        }
 
         val duration = activePlayer.duration
         if (duration <= 0L || duration == androidx.media3.common.C.TIME_UNSET) return
         val nextIndex = activePlayer.nextMediaItemIndex
-        if (nextIndex == Player.INDEX_UNSET || nextIndex == activePlayer.currentMediaItemIndex) return
+        if (nextIndex == Player.INDEX_UNSET || nextIndex == activePlayer.currentMediaItemIndex) {
+            if (crossfadePrepared) cancelCrossfade()
+            return
+        }
 
+        if (crossfadePrepared && preparedMediaIndex != nextIndex) cancelCrossfade()
         val fadeDuration = min(crossfadeDurationMs, duration / 2L)
         if (fadeDuration <= 0L) return
-        val startAt = duration - fadeDuration
-        if (activePlayer.currentPosition >= startAt) {
-            beginCrossfade(nextIndex, min(fadeDuration, (duration - activePlayer.currentPosition).coerceAtLeast(1L)))
+        val remaining = (duration - activePlayer.currentPosition).coerceAtLeast(0L)
+
+        if (!crossfadePrepared && remaining <= fadeDuration + PRELOAD_BEFORE_FADE_MS) {
+            prepareNextTrack(nextIndex)
+        }
+        if (crossfadePrepared && crossfadeReady && remaining <= fadeDuration) {
+            beginCrossfade(min(fadeDuration, remaining.coerceAtLeast(1L)))
         }
     }
 
-    private fun beginCrossfade(nextIndex: Int, remainingMs: Long) {
+    private fun prepareNextTrack(nextIndex: Int) {
         val queue = activePlayer.mediaItems
         if (queue.isEmpty() || nextIndex !in queue.indices) return
 
-        crossfadeInProgress = true
+        crossfadePrepared = true
+        crossfadeReady = false
         outgoingMediaIndex = activePlayer.currentMediaItemIndex
-        crossfadeStartPositionMs = activePlayer.currentPosition
-        crossfadeRunDurationMs = remainingMs.coerceAtLeast(1L)
+        preparedMediaIndex = nextIndex
 
         standbyPlayer.pause()
         standbyPlayer.clearMediaItems()
@@ -165,7 +194,14 @@ class PlaybackService : MediaSessionService() {
         standbyPlayer.setMediaItems(queue, nextIndex, 0L)
         standbyPlayer.volume = 0f
         standbyPlayer.prepare()
-        if (activePlayer.isPlaying) standbyPlayer.play()
+    }
+
+    private fun beginCrossfade(remainingMs: Long) {
+        if (!crossfadePrepared || !crossfadeReady || crossfadeInProgress) return
+        crossfadeInProgress = true
+        crossfadeStartPositionMs = activePlayer.currentPosition
+        crossfadeRunDurationMs = remainingMs.coerceAtLeast(1L)
+        standbyPlayer.play()
     }
 
     private fun finishCrossfade() {
@@ -187,6 +223,9 @@ class PlaybackService : MediaSessionService() {
         standbyPlayer.clearMediaItems()
 
         crossfadeInProgress = false
+        crossfadePrepared = false
+        crossfadeReady = false
+        preparedMediaIndex = Player.INDEX_UNSET
         outgoingMediaIndex = Player.INDEX_UNSET
         crossfadeStartPositionMs = 0L
         crossfadeRunDurationMs = 0L
@@ -197,13 +236,16 @@ class PlaybackService : MediaSessionService() {
     }
 
     private fun cancelCrossfade() {
-        if (!crossfadeInProgress) return
+        if (!crossfadeInProgress && !crossfadePrepared) return
         standbyPlayer.pause()
         standbyPlayer.stop()
         standbyPlayer.clearMediaItems()
         standbyPlayer.volume = 1f
         activePlayer.volume = 1f
         crossfadeInProgress = false
+        crossfadePrepared = false
+        crossfadeReady = false
+        preparedMediaIndex = Player.INDEX_UNSET
         outgoingMediaIndex = Player.INDEX_UNSET
         crossfadeStartPositionMs = 0L
         crossfadeRunDurationMs = 0L
@@ -216,6 +258,7 @@ class PlaybackService : MediaSessionService() {
         mediaSession?.release()
         mediaSession = null
         activePlayer.removeListener(playerListener)
+        standbyPlayer.removeListener(standbyListener)
         activePlayer.release()
         standbyPlayer.release()
         PlaybackAudioSession.publish(0)
@@ -224,5 +267,6 @@ class PlaybackService : MediaSessionService() {
 
     private companion object {
         const val TICK_INTERVAL_MS = 50L
+        const val PRELOAD_BEFORE_FADE_MS = 1_500L
     }
 }
