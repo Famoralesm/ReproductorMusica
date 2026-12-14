@@ -235,14 +235,14 @@ fun NowPlayingScreen(controller: MediaController?, onBack: () -> Unit) {
                         color = if (shuffle) PlayerPrimary.copy(alpha = 0.22f) else PlayerSurface.copy(alpha = 0.28f),
                         border = androidx.compose.foundation.BorderStroke(1.5.dp, VibraGradient)
                     ) {
-                        Box(Modifier.fillMaxSize().offset(y = 2.dp), contentAlignment = Alignment.Center) {
+                        Box(Modifier.fillMaxSize().offset(y = 4.dp), contentAlignment = Alignment.Center) {
                             Text("⇄", color = if (shuffle) PlayerPrimary else PlayerTextSecondary, style = MaterialTheme.typography.titleLarge)
                         }
                     }
                 }
                 IconButton(onClick = { controller?.seekToPrevious() }, modifier = Modifier.size(52.dp)) {
                     Surface(
-                        modifier = Modifier.size(48.dp).offset(y = 2.dp),
+                        modifier = Modifier.size(48.dp).offset(y = 4.dp),
                         shape = CircleShape,
                         color = PlayerSurface.copy(alpha = 0.30f),
                         border = androidx.compose.foundation.BorderStroke(1.8.dp, VibraGradient)
@@ -273,7 +273,7 @@ fun NowPlayingScreen(controller: MediaController?, onBack: () -> Unit) {
                 }
                 IconButton(onClick = { controller?.seekToNext() }, modifier = Modifier.size(52.dp)) {
                     Surface(
-                        modifier = Modifier.size(48.dp).offset(y = 2.dp),
+                        modifier = Modifier.size(48.dp).offset(y = 4.dp),
                         shape = CircleShape,
                         color = PlayerSurface.copy(alpha = 0.30f),
                         border = androidx.compose.foundation.BorderStroke(1.8.dp, VibraGradient)
@@ -297,7 +297,7 @@ fun NowPlayingScreen(controller: MediaController?, onBack: () -> Unit) {
                         color = if (repeatMode == Player.REPEAT_MODE_OFF) PlayerSurface.copy(alpha = 0.28f) else PlayerPrimary.copy(alpha = 0.20f),
                         border = androidx.compose.foundation.BorderStroke(1.5.dp, VibraGradient)
                     ) {
-                        Box(Modifier.fillMaxSize().offset(y = 2.dp), contentAlignment = Alignment.Center) {
+                        Box(Modifier.fillMaxSize().offset(y = 4.dp), contentAlignment = Alignment.Center) {
                             Text(
                                 if (repeatMode == Player.REPEAT_MODE_ONE) "↻¹" else "↻",
                                 color = if (repeatMode == Player.REPEAT_MODE_OFF) PlayerTextSecondary else PlayerPrimary,
@@ -529,29 +529,72 @@ private fun VisualizerBars(values: List<Float>) {
         val count = values.size.coerceAtLeast(1)
         val gap = 3.dp.toPx()
         val width = ((size.width - gap * (count - 1)) / count).coerceAtLeast(1f)
-        values.forEachIndexed { index, value ->
-            val height = (size.height * value.coerceIn(0.04f, 1f)).coerceAtLeast(2.dp.toPx())
-            val topLeft = androidx.compose.ui.geometry.Offset(index * (width + gap), (size.height - height) / 2f)
-            val barSize = androidx.compose.ui.geometry.Size(width, height)
-            val radius = androidx.compose.ui.geometry.CornerRadius(width / 2f)
-            val outerGlow = 7.dp.toPx()
-            val innerGlow = 3.5.dp.toPx()
-            drawRoundRect(
-                VibraGradient,
-                androidx.compose.ui.geometry.Offset(topLeft.x - outerGlow, topLeft.y - outerGlow),
-                androidx.compose.ui.geometry.Size(barSize.width + outerGlow * 2f, barSize.height + outerGlow * 2f),
-                androidx.compose.ui.geometry.CornerRadius(width / 2f + outerGlow),
-                alpha = 0.16f
+        val glowPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            color = android.graphics.Color.rgb(67, 205, 255)
+            style = android.graphics.Paint.Style.FILL
+            maskFilter = android.graphics.BlurMaskFilter(
+                7.dp.toPx(),
+                android.graphics.BlurMaskFilter.Blur.NORMAL
             )
-            drawRoundRect(
-                VibraGradient,
-                androidx.compose.ui.geometry.Offset(topLeft.x - innerGlow, topLeft.y - innerGlow),
-                androidx.compose.ui.geometry.Size(barSize.width + innerGlow * 2f, barSize.height + innerGlow * 2f),
-                androidx.compose.ui.geometry.CornerRadius(width / 2f + innerGlow),
-                alpha = 0.34f
-            )
-            drawRoundRect(VibraGradient, topLeft, barSize, radius, alpha = 0.96f)
         }
+        val beamPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            style = android.graphics.Paint.Style.FILL
+        }
+        val highlightPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            color = android.graphics.Color.WHITE
+            strokeWidth = 1.dp.toPx()
+            strokeCap = android.graphics.Paint.Cap.ROUND
+        }
+
+        drawIntoCanvas { canvas ->
+            val nativeCanvas = canvas.nativeCanvas
+            values.forEachIndexed { index, value ->
+                val barHeight = (size.height * value.coerceIn(0.04f, 1f))
+                    .coerceAtLeast(2.dp.toPx())
+                val left = index * (width + gap)
+                val top = (size.height - barHeight) / 2f
+                val right = left + width
+                val bottom = top + barHeight
+                val radius = width / 2f
+                val rect = android.graphics.RectF(left, top, right, bottom)
+
+                // Halo cian difuminado: el mismo principio visual que la espada de luz.
+                nativeCanvas.drawRoundRect(
+                    rect,
+                    radius,
+                    radius,
+                    glowPaint
+                )
+
+                // Núcleo sólido degradado, sin capas translúcidas superpuestas.
+                beamPaint.shader = android.graphics.LinearGradient(
+                    left,
+                    bottom,
+                    right,
+                    top,
+                    intArrayOf(
+                        android.graphics.Color.rgb(65, 218, 255),
+                        android.graphics.Color.rgb(155, 105, 255)
+                    ),
+                    null,
+                    android.graphics.Shader.TileMode.CLAMP
+                )
+                nativeCanvas.drawRoundRect(rect, radius, radius, beamPaint)
+                beamPaint.shader = null
+
+                // Filo blanco central muy fino para dar sensación de luz intensa.
+                val centerX = left + width / 2f
+                nativeCanvas.drawLine(
+                    centerX,
+                    top + radius.coerceAtMost(barHeight / 2f),
+                    centerX,
+                    bottom - radius.coerceAtMost(barHeight / 2f),
+                    highlightPaint
+                )
+            }
+        }
+        glowPaint.maskFilter = null
+        beamPaint.shader = null
     }
 }
 
