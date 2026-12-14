@@ -774,57 +774,64 @@ private fun PlaybackQueueDialog(
                     queue.forEachIndexed { index, item ->
                         val metadata = item.mediaMetadata
                         val selected = index == controller.currentMediaItemIndex
-                        Row(
+                        Column(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .background(
                                     if (selected) PlayerPrimary.copy(alpha = 0.14f) else PlayerSurface.copy(alpha = 0.55f),
                                     RoundedCornerShape(12.dp)
                                 )
-                                .padding(horizontal = 10.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                                .padding(horizontal = 10.dp, vertical = 8.dp)
                         ) {
-                            Column(Modifier.weight(1f)) {
-                                Text(
-                                    metadata.title?.toString()?.takeIf { it.isNotBlank() } ?: "Sin título",
-                                    color = if (selected) PlayerPrimary else PlayerTextPrimary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-                                )
-                                Text(
-                                    metadata.artist?.toString() ?: "Artista desconocido",
-                                    color = PlayerTextSecondary,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(
+                                        metadata.title?.toString()?.takeIf { it.isNotBlank() } ?: "Sin título",
+                                        color = if (selected) PlayerPrimary else PlayerTextPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                    )
+                                    Text(
+                                        metadata.artist?.toString() ?: "Artista desconocido",
+                                        color = PlayerTextSecondary,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                TextButton(onClick = {
+                                    controller.seekTo(index, 0L)
+                                    controller.play()
+                                    onDismiss()
+                                }) { Text(if (selected) "Sonando" else "Reproducir", color = PlayerPrimary) }
                             }
-                            TextButton(onClick = {
-                                controller.seekTo(index, 0L)
-                                controller.play()
-                                onDismiss()
-                            }) { Text(if (selected) "Sonando" else "Ir", color = PlayerPrimary) }
-                            TextButton(
-                                enabled = index > 0,
-                                onClick = {
-                                    controller.moveMediaItem(index, index - 1)
-                                    queueRevision++
-                                }
-                            ) { Text("↑", color = PlayerTextPrimary) }
-                            TextButton(
-                                enabled = index < queue.lastIndex,
-                                onClick = {
-                                    controller.moveMediaItem(index, index + 1)
-                                    queueRevision++
-                                }
-                            ) { Text("↓", color = PlayerTextPrimary) }
-                            TextButton(
-                                onClick = {
-                                    controller.removeMediaItem(index)
-                                    queueRevision++
-                                }
-                            ) { Text("×", color = PlayerTextSecondary) }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.End,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                TextButton(
+                                    enabled = index > 0,
+                                    onClick = {
+                                        controller.moveMediaItem(index, index - 1)
+                                        queueRevision++
+                                    }
+                                ) { Text("Subir", color = PlayerTextPrimary) }
+                                TextButton(
+                                    enabled = index < queue.lastIndex,
+                                    onClick = {
+                                        controller.moveMediaItem(index, index + 1)
+                                        queueRevision++
+                                    }
+                                ) { Text("Bajar", color = PlayerTextPrimary) }
+                                TextButton(
+                                    onClick = {
+                                        controller.removeMediaItem(index)
+                                        queueRevision++
+                                    }
+                                ) { Text("Quitar", color = PlayerTextSecondary) }
+                            }
                         }
                     }
                 }
