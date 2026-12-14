@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/vibralibre_icon" />
+    <item>
+        <shape android:shape="ring"
+            android:innerRadiusRatio="2.5"
+            android:thickness="7dp"
+            android:useLevel="false">
+            <gradient
+                android:type="sweep"
+                android:startColor="#8855C8FF"
+                android:centerColor="#889B6BFF"
+                android:endColor="#8855C8FF" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="ring"
+            android:innerRadiusRatio="2.5"
+            android:thickness="2dp"
+            android:useLevel="false">
+            <gradient
+                android:type="sweep"
+                android:startColor="#FF55C8FF"
+                android:centerColor="#FF9B6BFF"
+                android:endColor="#FF55C8FF" />
+        </shape>
+    </item>
+</layer-list>
