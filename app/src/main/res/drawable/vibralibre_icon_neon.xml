@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Halo exterior azul-violeta. -->
-    <item android:inset="4dp">
+    <!-- Halo exterior dentro de la zona segura del icono adaptativo. -->
+    <item android:inset="17dp">
         <shape android:shape="ring"
             android:innerRadiusRatio="2.5"
-            android:thickness="10dp"
+            android:thickness="7dp"
             android:useLevel="false">
             <gradient
                 android:type="sweep"
@@ -13,11 +13,11 @@
                 android:endColor="#8855C8FF" />
         </shape>
     </item>
-    <!-- Aro neón principal. -->
-    <item android:inset="7dp">
+    <!-- Aro neón principal azul-violeta. -->
+    <item android:inset="20dp">
         <shape android:shape="ring"
             android:innerRadiusRatio="2.5"
-            android:thickness="5dp"
+            android:thickness="4dp"
             android:useLevel="false">
             <gradient
                 android:type="sweep"
@@ -26,8 +26,8 @@
                 android:endColor="#FF55C8FF" />
         </shape>
     </item>
-    <!-- PNG original del árbol, centrado y sin cubrir el aro. -->
+    <!-- PNG original del árbol, conservado en el centro. -->
     <item
         android:drawable="@drawable/vibralibre_icon"
-        android:inset="18dp" />
+        android:inset="26dp" />
 </layer-list>
