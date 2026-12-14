@@ -58,6 +58,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.core.content.ContextCompat
@@ -410,26 +411,99 @@ private fun NeonProgressSlider(
     enabled: Boolean
 ) {
     val fraction = if (duration > 0f) (value / duration).coerceIn(0f, 1f) else 0f
-    Box(Modifier.fillMaxWidth().height(30.dp), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.fillMaxWidth().height(22.dp)) {
-            val inset = 10.dp.toPx()
-            val y = size.height / 2f
-            val left = inset
-            val right = size.width - inset
-            val pending = Brush.horizontalGradient(listOf(Color(0xFF55C8FF), Color(0xFF9B6BFF)))
-            val active = Brush.horizontalGradient(listOf(Color(0xFF8BE4FF), Color(0xFFC49AFF)))
-            drawLine(pending, androidx.compose.ui.geometry.Offset(left, y), androidx.compose.ui.geometry.Offset(right, y), 9.dp.toPx(), StrokeCap.Round)
-            val x = left + (right - left) * fraction
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(42.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(28.dp)
+        ) {
+            val inset = 12.dp.toPx()
+            val centerY = size.height / 2f
+            val startX = inset
+            val endX = size.width - inset
+            val progressX = startX + (endX - startX) * fraction
+
+            // Rail de fondo: una sola línea discreta, sin capas ni transparencias.
+            drawLine(
+                color = Color(0xFF26334D),
+                start = androidx.compose.ui.geometry.Offset(startX, centerY),
+                end = androidx.compose.ui.geometry.Offset(endX, centerY),
+                strokeWidth = 3.dp.toPx(),
+                cap = StrokeCap.Round
+            )
+
             if (fraction > 0f) {
-                // Halo amplio y núcleo opaco: el tramo reproducido debe verse fluorescente, no lavado.
-                drawLine(active, androidx.compose.ui.geometry.Offset(left, y), androidx.compose.ui.geometry.Offset(x, y), 34.dp.toPx(), StrokeCap.Round, alpha = 0.42f)
-                drawLine(active, androidx.compose.ui.geometry.Offset(left, y), androidx.compose.ui.geometry.Offset(x, y), 23.dp.toPx(), StrokeCap.Round, alpha = 0.72f)
-                drawLine(active, androidx.compose.ui.geometry.Offset(left, y), androidx.compose.ui.geometry.Offset(x, y), 13.dp.toPx(), StrokeCap.Round)
-                drawLine(Brush.horizontalGradient(listOf(Color(0xFFB8F1FF), Color(0xFFE2C9FF))), androidx.compose.ui.geometry.Offset(left, y), androidx.compose.ui.geometry.Offset(x, y), 5.dp.toPx(), StrokeCap.Round)
-                drawCircle(Color(0xFF55C8FF), 13.dp.toPx(), androidx.compose.ui.geometry.Offset(x, y), alpha = 0.94f)
-                drawCircle(Color.White, 5.dp.toPx(), androidx.compose.ui.geometry.Offset(x, y))
+                val beamStart = androidx.compose.ui.geometry.Offset(startX, centerY)
+                val beamEnd = androidx.compose.ui.geometry.Offset(progressX, centerY)
+
+                // Un único halo difuminado detrás del núcleo, como una espada de luz.
+                drawIntoCanvas { canvas ->
+                    val glowPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                        color = android.graphics.Color.rgb(67, 205, 255)
+                        style = android.graphics.Paint.Style.STROKE
+                        strokeWidth = 10.dp.toPx()
+                        strokeCap = android.graphics.Paint.Cap.ROUND
+                        maskFilter = android.graphics.BlurMaskFilter(
+                            8.dp.toPx(),
+                            android.graphics.BlurMaskFilter.Blur.NORMAL
+                        )
+                    }
+                    canvas.nativeCanvas.drawLine(
+                        beamStart.x,
+                        beamStart.y,
+                        beamEnd.x,
+                        beamEnd.y,
+                        glowPaint
+                    )
+                    glowPaint.maskFilter = null
+                    glowPaint.strokeWidth = 4.dp.toPx()
+                    glowPaint.shader = android.graphics.LinearGradient(
+                        beamStart.x,
+                        beamStart.y,
+                        beamEnd.x.coerceAtLeast(beamStart.x + 1f),
+                        beamEnd.y,
+                        intArrayOf(
+                            android.graphics.Color.rgb(65, 218, 255),
+                            android.graphics.Color.rgb(155, 105, 255)
+                        ),
+                        null,
+                        android.graphics.Shader.TileMode.CLAMP
+                    )
+                    canvas.nativeCanvas.drawLine(
+                        beamStart.x,
+                        beamStart.y,
+                        beamEnd.x,
+                        beamEnd.y,
+                        glowPaint
+                    )
+                    glowPaint.shader = null
+                    glowPaint.color = android.graphics.Color.WHITE
+                    glowPaint.strokeWidth = 1.15.dp.toPx()
+                    canvas.nativeCanvas.drawLine(
+                        beamStart.x,
+                        beamStart.y,
+                        beamEnd.x,
+                        beamEnd.y,
+                        glowPaint
+                    )
+                }
+
+                // Punta blanca compacta: el extremo de la luz, no un thumb voluminoso.
+                drawCircle(
+                    color = Color.White,
+                    radius = 3.dp.toPx(),
+                    center = beamEnd
+                )
             }
         }
+
+        // Slider transparente: conserva gesto, teclado y semántica accesible.
         Slider(
             value = value.coerceIn(0f, duration.coerceAtLeast(1f)),
             onValueChange = onValueChange,
