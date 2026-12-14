@@ -56,6 +56,8 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.core.content.ContextCompat
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -377,7 +379,8 @@ private fun GradientActionIcon(
 ) {
     Box(
         Modifier.size(44.dp).border(androidx.compose.foundation.BorderStroke(1.5.dp, VibraGradient), CircleShape)
-            .clickable(enabled = enabled, onClick = onClick),
+            .clickable(enabled = enabled, onClick = onClick)
+            .semantics { this.contentDescription = contentDescription },
         contentAlignment = Alignment.Center
     ) {
         Canvas(Modifier.size(22.dp)) {
@@ -409,6 +412,24 @@ private fun SpeedometerIcon(modifier: Modifier = Modifier) {
         val radius = size.width * 0.39f
         val tip = androidx.compose.ui.geometry.Offset(center.x + kotlin.math.cos(angle).toFloat() * radius, center.y + kotlin.math.sin(angle).toFloat() * radius)
         drawLine(VibraGradient, center, tip, 2.dp.toPx(), StrokeCap.Round)
+        val dx = tip.x - center.x
+        val dy = tip.y - center.y
+        val length = hypot(dx, dy).coerceAtLeast(1f)
+        val ux = dx / length
+        val uy = dy / length
+        val tipLength = 2.dp.toPx()
+        val halfWidth = 1.35.dp.toPx()
+        val baseX = tip.x - ux * tipLength
+        val baseY = tip.y - uy * tipLength
+        val px = -uy * halfWidth
+        val py = ux * halfWidth
+        val needleTip = Path().apply {
+            moveTo(tip.x + ux * tipLength, tip.y + uy * tipLength)
+            lineTo(baseX + px, baseY + py)
+            lineTo(baseX - px, baseY - py)
+            close()
+        }
+        drawPath(needleTip, VibraGradient)
         drawCircle(PlayerPrimary, 1.8.dp.toPx(), center)
     }
 }
