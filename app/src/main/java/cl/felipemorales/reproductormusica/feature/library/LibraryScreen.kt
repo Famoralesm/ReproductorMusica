@@ -108,7 +108,14 @@ fun LibraryScreen(
     var selectedSection by rememberSaveable { mutableStateOf(LibrarySection.SONGS) }
     var selectedArtistName by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedArtistAlbum by rememberSaveable { mutableStateOf<String?>(null) }
-    LaunchedEffect(selectedSection) { selectedArtistName = null; selectedArtistAlbum = null }
+    var selectedFolderId by rememberSaveable { mutableStateOf<String?>(null) }
+    var selectedGenreId by rememberSaveable { mutableStateOf<Long?>(null) }
+    LaunchedEffect(selectedSection) {
+        selectedArtistName = null
+        selectedArtistAlbum = null
+        selectedFolderId = null
+        selectedGenreId = null
+    }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -325,15 +332,107 @@ fun LibraryScreen(
                         }
                     }
                     LibrarySection.FOLDERS -> {
-                        if (uiState.folders.isEmpty()) item { EmptyState("No encontramos carpetas", "Las carpetas aparecerán cuando haya canciones disponibles en el almacenamiento multimedia.") }
-                        else items(uiState.folders, key = { it.id }) { folder ->
-                            AudioRow(folder.name, "${folder.songCount} canciones", folder.artworkUri, leadingSymbol = "▰")
+                        val folderId = selectedFolderId
+                        if (folderId == null) {
+                            if (uiState.folders.isEmpty()) {
+                                item { EmptyState("No encontramos carpetas", "Las carpetas aparecerán cuando haya canciones disponibles en el almacenamiento multimedia.") }
+                            } else {
+                                items(uiState.folders, key = { it.id }) { folder ->
+                                    AudioRow(
+                                        folder.name,
+                                        "${folder.songCount} canciones",
+                                        folder.artworkUri,
+                                        leadingSymbol = "▰",
+                                        onClick = { selectedFolderId = folder.id }
+                                    )
+                                }
+                            }
+                        } else {
+                            val folder = uiState.folders.firstOrNull { it.id == folderId }
+                            val folderSongs = uiState.songs.filter { it.folderId == folderId }
+                            item {
+                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    TextButton(onClick = { selectedFolderId = null }) {
+                                        Text("← Todas las carpetas", color = PlayerPrimary)
+                                    }
+                                    Text(
+                                        folder?.name ?: "Carpeta",
+                                        color = PlayerTextPrimary,
+                                        style = MaterialTheme.typography.titleLarge,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text("${folderSongs.size} canciones", color = PlayerTextSecondary, style = MaterialTheme.typography.bodySmall)
+                                }
+                            }
+                            if (folderSongs.isEmpty()) {
+                                item { EmptyState("Carpeta vacía", "No encontramos canciones disponibles en esta carpeta.") }
+                            } else {
+                                items(folderSongs, key = { it.id }) { song ->
+                                    AudioRow(
+                                        song.title,
+                                        "${song.artist} · ${song.album}",
+                                        song.artworkUri,
+                                        song.durationMs.toTrackDuration(),
+                                        onClick = {
+                                            val index = folderSongs.indexOfFirst { it.id == song.id }
+                                            onPlayQueue(folderSongs, index)
+                                        }
+                                    )
+                                }
+                            }
                         }
                     }
                     LibrarySection.GENRES -> {
-                        if (uiState.genres.isEmpty()) item { EmptyState("No encontramos géneros", "Los géneros dependen de las etiquetas de los archivos y de la información que Android tenga indexada.") }
-                        else items(uiState.genres, key = { it.id }) { genre ->
-                            AudioRow(genre.name, "${genre.songCount} canciones", null, leadingSymbol = "♫")
+                        val genreId = selectedGenreId
+                        if (genreId == null) {
+                            if (uiState.genres.isEmpty()) {
+                                item { EmptyState("No encontramos géneros", "Los géneros dependen de las etiquetas de los archivos y de la información que Android tenga indexada.") }
+                            } else {
+                                items(uiState.genres, key = { it.id }) { genre ->
+                                    AudioRow(
+                                        genre.name,
+                                        "${genre.songCount} canciones",
+                                        null,
+                                        leadingSymbol = "♫",
+                                        onClick = { selectedGenreId = genre.id }
+                                    )
+                                }
+                            }
+                        } else {
+                            val genre = uiState.genres.firstOrNull { it.id == genreId }
+                            val genreSongs = genre?.let { selected ->
+                                uiState.songs.filter { it.id in selected.songIds }
+                            }.orEmpty()
+                            item {
+                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    TextButton(onClick = { selectedGenreId = null }) {
+                                        Text("← Todos los géneros", color = PlayerPrimary)
+                                    }
+                                    Text(
+                                        genre?.name ?: "Género",
+                                        color = PlayerTextPrimary,
+                                        style = MaterialTheme.typography.titleLarge,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text("${genreSongs.size} canciones", color = PlayerTextSecondary, style = MaterialTheme.typography.bodySmall)
+                                }
+                            }
+                            if (genreSongs.isEmpty()) {
+                                item { EmptyState("No hay canciones disponibles", "Android reconoce este género, pero sus canciones ya no están disponibles en la biblioteca. Actualiza la biblioteca e inténtalo nuevamente.", "Actualizar", viewModel::refreshLibrary) }
+                            } else {
+                                items(genreSongs, key = { it.id }) { song ->
+                                    AudioRow(
+                                        song.title,
+                                        "${song.artist} · ${song.album}",
+                                        song.artworkUri,
+                                        song.durationMs.toTrackDuration(),
+                                        onClick = {
+                                            val index = genreSongs.indexOfFirst { it.id == song.id }
+                                            onPlayQueue(genreSongs, index)
+                                        }
+                                    )
+                                }
+                            }
                         }
                     }
                     LibrarySection.FAVORITES -> {
