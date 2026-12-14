@@ -129,7 +129,7 @@ fun LibraryScreen(
             ) {
                 Column {
                     Text(
-                        text = "VIBRALIBRE",
+                        text = "VibraLibre",
                         color = PlayerPrimary,
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
