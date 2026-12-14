@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.rememberScrollState
@@ -27,7 +28,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -60,6 +63,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.core.content.ContextCompat
@@ -100,6 +104,7 @@ fun NowPlayingScreen(controller: MediaController?, onBack: () -> Unit) {
     var speedMenuExpanded by remember { mutableStateOf(false) }
     var crossfadeMenuExpanded by remember { mutableStateOf(false) }
     var showThemeSettings by remember { mutableStateOf(false) }
+    var showQueue by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
     var crossfadeSeconds by remember { mutableStateOf(CrossfadePreferences.read(context)) }
@@ -406,12 +411,13 @@ fun NowPlayingScreen(controller: MediaController?, onBack: () -> Unit) {
                     kind = GradientIconKind.EQUALIZER,
                     selected = visualizerEnabled
                 )
-                GradientActionIcon("Cola de reproducción (próximamente)", {}, GradientIconKind.QUEUE, enabled = false)
+                GradientActionIcon("Cola de reproducción", { showQueue = true }, GradientIconKind.QUEUE)
             }
             if (controller == null) CircularProgressIndicator(color = PlayerPrimary)
         }
     }
     if (showThemeSettings) ThemeSettingsDialog(onDismiss = { showThemeSettings = false })
+    if (showQueue && controller != null) PlaybackQueueDialog(controller = controller, onDismiss = { showQueue = false })
 }
 
 @Composable
@@ -484,7 +490,7 @@ private fun NeonProgressSlider(
                 // Un único halo difuminado detrás del núcleo, como una espada de luz.
                 drawIntoCanvas { canvas ->
                     val glowPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                        color = android.graphics.Color.rgb(67, 205, 255)
+                        color = PlayerPrimary.toArgb()
                         style = android.graphics.Paint.Style.STROKE
                         strokeWidth = 10.dp.toPx()
                         strokeCap = android.graphics.Paint.Cap.ROUND
@@ -508,8 +514,8 @@ private fun NeonProgressSlider(
                         beamEnd.x.coerceAtLeast(beamStart.x + 1f),
                         beamEnd.y,
                         intArrayOf(
-                            android.graphics.Color.rgb(65, 218, 255),
-                            android.graphics.Color.rgb(155, 105, 255)
+                            PlayerPrimary.toArgb(),
+                            PlayerAccentViolet.toArgb()
                         ),
                         null,
                         android.graphics.Shader.TileMode.CLAMP
@@ -555,7 +561,12 @@ private fun NeonProgressSlider(
                 activeTrackColor = Color.Transparent,
                 inactiveTrackColor = Color.Transparent,
                 activeTickColor = Color.Transparent,
-                inactiveTickColor = Color.Transparent
+                inactiveTickColor = Color.Transparent,
+                disabledThumbColor = Color.Transparent,
+                disabledActiveTrackColor = Color.Transparent,
+                disabledInactiveTrackColor = Color.Transparent,
+                disabledActiveTickColor = Color.Transparent,
+                disabledInactiveTickColor = Color.Transparent
             )
         )
     }
@@ -568,7 +579,7 @@ private fun VisualizerBars(values: List<Float>) {
         val gap = 3.dp.toPx()
         val width = ((size.width - gap * (count - 1)) / count).coerceAtLeast(1f)
         val glowPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-            color = android.graphics.Color.rgb(67, 205, 255)
+            color = PlayerPrimary.toArgb()
             style = android.graphics.Paint.Style.FILL
             maskFilter = android.graphics.BlurMaskFilter(
                 7.dp.toPx(),
@@ -611,8 +622,8 @@ private fun VisualizerBars(values: List<Float>) {
                     right,
                     top,
                     intArrayOf(
-                        android.graphics.Color.rgb(65, 218, 255),
-                        android.graphics.Color.rgb(155, 105, 255)
+                        PlayerPrimary.toArgb(),
+                        PlayerAccentViolet.toArgb()
                     ),
                     null,
                     android.graphics.Shader.TileMode.CLAMP
@@ -724,4 +735,105 @@ private fun formatSpeed(speed: Float): String = when (speed) {
 private fun formatTime(milliseconds: Long): String {
     val seconds = (milliseconds.coerceAtLeast(0L) / 1000L)
     return "%d:%02d".format(seconds / 60L, seconds % 60L)
+}
+
+
+@Composable
+private fun PlaybackQueueDialog(
+    controller: MediaController,
+    onDismiss: () -> Unit
+) {
+    var queueRevision by remember { mutableIntStateOf(0) }
+    val queue = controller.mediaItems
+    // La revisión local fuerza la actualización inmediata tras reordenar o quitar elementos.
+    queueRevision
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Column {
+                Text("Cola de reproducción", color = PlayerTextPrimary, fontWeight = FontWeight.Bold)
+                Text(
+                    "${queue.size} canciones",
+                    color = PlayerTextSecondary,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+        },
+        text = {
+            if (queue.isEmpty()) {
+                Text("No hay canciones en la cola.", color = PlayerTextSecondary)
+            } else {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 420.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    queue.forEachIndexed { index, item ->
+                        val metadata = item.mediaMetadata
+                        val selected = index == controller.currentMediaItemIndex
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(
+                                    if (selected) PlayerPrimary.copy(alpha = 0.14f) else PlayerSurface.copy(alpha = 0.55f),
+                                    RoundedCornerShape(12.dp)
+                                )
+                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    metadata.title?.toString()?.takeIf { it.isNotBlank() } ?: "Sin título",
+                                    color = if (selected) PlayerPrimary else PlayerTextPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                )
+                                Text(
+                                    metadata.artist?.toString() ?: "Artista desconocido",
+                                    color = PlayerTextSecondary,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            TextButton(onClick = {
+                                controller.seekTo(index, 0L)
+                                controller.play()
+                                onDismiss()
+                            }) { Text(if (selected) "Sonando" else "Ir", color = PlayerPrimary) }
+                            TextButton(
+                                enabled = index > 0,
+                                onClick = {
+                                    controller.moveMediaItem(index, index - 1)
+                                    queueRevision++
+                                }
+                            ) { Text("↑", color = PlayerTextPrimary) }
+                            TextButton(
+                                enabled = index < queue.lastIndex,
+                                onClick = {
+                                    controller.moveMediaItem(index, index + 1)
+                                    queueRevision++
+                                }
+                            ) { Text("↓", color = PlayerTextPrimary) }
+                            TextButton(
+                                onClick = {
+                                    controller.removeMediaItem(index)
+                                    queueRevision++
+                                }
+                            ) { Text("×", color = PlayerTextSecondary) }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text("Cerrar", color = PlayerPrimary) }
+        },
+        containerColor = PlayerBackground,
+        shape = RoundedCornerShape(24.dp)
+    )
 }
