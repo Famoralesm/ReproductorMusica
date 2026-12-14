@@ -45,7 +45,10 @@ class PlaybackService : MediaSessionService() {
 
     private val crossfadeTicker = object : Runnable {
         override fun run() {
-            if (!crossfadeInProgress) {
+            if (!activePlayer.isPlaying) {
+                if (crossfadeInProgress) standbyPlayer.pause()
+                return
+            } else if (!crossfadeInProgress) {
                 monitorCrossfade()
             } else if (!activePlayer.isPlaying) {
                 standbyPlayer.pause()
@@ -67,6 +70,7 @@ class PlaybackService : MediaSessionService() {
             if (crossfadeInProgress) {
                 if (isPlaying) standbyPlayer.play() else standbyPlayer.pause()
             }
+            if (isPlaying) scheduleCrossfadeTicker() else mainHandler.removeCallbacks(crossfadeTicker)
         }
 
         override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) {
@@ -101,7 +105,12 @@ class PlaybackService : MediaSessionService() {
         crossfadeDurationMs = CrossfadePreferences.read(this) * 1_000L
         playbackPreferences = CrossfadePreferences.observe(this, preferencesListener)
         PlaybackAudioSession.publish(activeAudioSessionId)
-        mainHandler.post(crossfadeTicker)
+    }
+
+    private fun scheduleCrossfadeTicker() {
+        if (activePlayer.isPlaying && !mainHandler.hasCallbacks(crossfadeTicker)) {
+            mainHandler.post(crossfadeTicker)
+        }
     }
 
     private fun createPlayer(sessionId: Int, handleAudioFocus: Boolean): ExoPlayer =
