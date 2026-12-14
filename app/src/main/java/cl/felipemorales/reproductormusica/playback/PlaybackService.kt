@@ -50,8 +50,6 @@ class PlaybackService : MediaSessionService() {
                 return
             } else if (!crossfadeInProgress) {
                 monitorCrossfade()
-            } else if (!activePlayer.isPlaying) {
-                standbyPlayer.pause()
             } else {
                 if (!standbyPlayer.isPlaying) standbyPlayer.play()
                 val elapsed = (activePlayer.currentPosition - crossfadeStartPositionMs).coerceAtLeast(0L)
@@ -197,7 +195,7 @@ class PlaybackService : MediaSessionService() {
         standbyPlayer.volume = 1f
         activePlayer.volume = 1f
         crossfadeInProgress = false
-        outgoingMediaId = null
+        outgoingMediaIndex = Player.INDEX_UNSET
         crossfadeStartPositionMs = 0L
         crossfadeRunDurationMs = 0L
     }
