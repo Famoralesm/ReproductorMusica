@@ -49,6 +49,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -91,18 +92,18 @@ fun LibraryScreen(
     val uiState by viewModel.uiState.collectAsState()
     val favoriteSongs by viewModel.favoriteSongs.collectAsState()
     val playlists by viewModel.playlists.collectAsState()
-    var selectedPlaylistId by remember { mutableStateOf<Long?>(null) }
-    var addingSongs by remember { mutableStateOf(false) }
-    var showPlaylistEditor by remember { mutableStateOf(false) }
-    var editingPlaylistId by remember { mutableStateOf<Long?>(null) }
-    var playlistName by remember { mutableStateOf("") }
+    var selectedPlaylistId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var addingSongs by rememberSaveable { mutableStateOf(false) }
+    var showPlaylistEditor by rememberSaveable { mutableStateOf(false) }
+    var editingPlaylistId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var playlistName by rememberSaveable { mutableStateOf("") }
     var playlistToDelete by remember { mutableStateOf<PlaylistEntity?>(null) }
     val playlistTracksFlow = remember(selectedPlaylistId) {
         selectedPlaylistId?.let(viewModel::observePlaylistTracks) ?: flowOf<List<PlaylistTrackEntity>>(emptyList())
     }
     val playlistTracks by playlistTracksFlow.collectAsState(initial = emptyList())
     var hasPermission by remember { mutableStateOf(hasAudioPermission(context)) }
-    var selectedSection by remember { mutableStateOf(LibrarySection.SONGS) }
+    var selectedSection by rememberSaveable { mutableStateOf(LibrarySection.SONGS) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
