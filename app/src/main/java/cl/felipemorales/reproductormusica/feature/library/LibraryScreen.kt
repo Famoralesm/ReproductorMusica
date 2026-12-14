@@ -62,7 +62,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import cl.felipemorales.reproductormusica.ui.theme.PlayerBackground
-import cl.felipemorales.reproductormusica.ui.theme.PlayerBackgroundBlue
 import cl.felipemorales.reproductormusica.ui.theme.PlayerBackgroundViolet
 import cl.felipemorales.reproductormusica.ui.theme.PlayerOutline
 import cl.felipemorales.reproductormusica.ui.theme.PlayerPrimary
@@ -70,6 +69,7 @@ import cl.felipemorales.reproductormusica.ui.theme.PlayerSurface
 import cl.felipemorales.reproductormusica.ui.theme.PlayerSurfaceElevated
 import cl.felipemorales.reproductormusica.ui.theme.PlayerTextPrimary
 import cl.felipemorales.reproductormusica.ui.theme.PlayerTextSecondary
+import cl.felipemorales.reproductormusica.ui.VibraLibreBackground
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.flowOf
 import cl.felipemorales.reproductormusica.data.local.FavoriteEntity
@@ -111,14 +111,10 @@ fun LibraryScreen(
         if (hasPermission) viewModel.refreshLibrary()
     }
 
+    VibraLibreBackground(modifier.fillMaxSize()) {
     LazyColumn(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(PlayerBackground, PlayerBackgroundBlue, PlayerBackgroundViolet, PlayerBackground)
-                )
-            )
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 18.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -392,6 +388,7 @@ fun LibraryScreen(
             )
         }
     }
+    }
 
     if (showPlaylistEditor) {
         AlertDialog(
@@ -503,7 +500,17 @@ private fun AudioRow(
     trailingContent: (@Composable () -> Unit)? = null
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().background(PlayerSurface, RoundedCornerShape(18.dp)).clickable(onClick = onClick).padding(12.dp),
+        modifier = Modifier.fillMaxWidth()
+            .background(PlayerSurface.copy(alpha = 0.66f), RoundedCornerShape(18.dp))
+            .border(
+                androidx.compose.foundation.BorderStroke(
+                    1.dp,
+                    Brush.linearGradient(listOf(PlayerPrimary, PlayerBackgroundViolet, PlayerAccentViolet, PlayerPrimary))
+                ),
+                RoundedCornerShape(18.dp)
+            )
+            .clickable(onClick = onClick)
+            .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
