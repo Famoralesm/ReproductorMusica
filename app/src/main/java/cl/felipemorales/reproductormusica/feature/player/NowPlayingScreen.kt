@@ -75,6 +75,7 @@ import androidx.media3.session.MediaController
 import kotlinx.coroutines.delay
 import cl.felipemorales.reproductormusica.ui.theme.*
 import cl.felipemorales.reproductormusica.ui.VibraLibreBackground
+import cl.felipemorales.reproductormusica.ui.vibraMenuSurface
 import cl.felipemorales.reproductormusica.playback.PlaybackAudioSession
 import cl.felipemorales.reproductormusica.playback.CrossfadePreferences
 import kotlin.math.hypot
@@ -227,7 +228,7 @@ fun NowPlayingScreen(controller: MediaController?, onBack: () -> Unit) {
                 Text(formatTime(duration.toLong()), color = PlayerTextSecondary, style = MaterialTheme.typography.labelSmall)
             }
 
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().offset(y = 2.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                 IconButton(modifier = Modifier.size(52.dp), onClick = { controller?.shuffleModeEnabled = !shuffle }) {
                     Surface(
                         modifier = Modifier.size(42.dp),
@@ -235,20 +236,20 @@ fun NowPlayingScreen(controller: MediaController?, onBack: () -> Unit) {
                         color = if (shuffle) PlayerPrimary.copy(alpha = 0.22f) else PlayerSurface.copy(alpha = 0.28f),
                         border = androidx.compose.foundation.BorderStroke(1.5.dp, VibraGradient)
                     ) {
-                        Box(Modifier.fillMaxSize().offset(y = 4.dp), contentAlignment = Alignment.Center) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             Text("⇄", color = if (shuffle) PlayerPrimary else PlayerTextSecondary, style = MaterialTheme.typography.titleLarge)
                         }
                     }
                 }
                 IconButton(onClick = { controller?.seekToPrevious() }, modifier = Modifier.size(52.dp)) {
                     Surface(
-                        modifier = Modifier.size(48.dp).offset(y = 4.dp),
+                        modifier = Modifier.size(48.dp),
                         shape = CircleShape,
                         color = PlayerSurface.copy(alpha = 0.30f),
                         border = androidx.compose.foundation.BorderStroke(1.8.dp, VibraGradient)
                     ) {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Text("|◀", color = PlayerTextPrimary, style = MaterialTheme.typography.headlineSmall)
+                            TransportGlyph(previous = true)
                         }
                     }
                 }
@@ -279,7 +280,7 @@ fun NowPlayingScreen(controller: MediaController?, onBack: () -> Unit) {
                         border = androidx.compose.foundation.BorderStroke(1.8.dp, VibraGradient)
                     ) {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Text("▶|", color = PlayerTextPrimary, style = MaterialTheme.typography.headlineSmall)
+                            TransportGlyph(previous = false)
                         }
                     }
                 }
@@ -297,7 +298,7 @@ fun NowPlayingScreen(controller: MediaController?, onBack: () -> Unit) {
                         color = if (repeatMode == Player.REPEAT_MODE_OFF) PlayerSurface.copy(alpha = 0.28f) else PlayerPrimary.copy(alpha = 0.20f),
                         border = androidx.compose.foundation.BorderStroke(1.5.dp, VibraGradient)
                     ) {
-                        Box(Modifier.fillMaxSize().offset(y = 4.dp), contentAlignment = Alignment.Center) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             Text(
                                 if (repeatMode == Player.REPEAT_MODE_ONE) "↻¹" else "↻",
                                 color = if (repeatMode == Player.REPEAT_MODE_OFF) PlayerTextSecondary else PlayerPrimary,
@@ -308,7 +309,7 @@ fun NowPlayingScreen(controller: MediaController?, onBack: () -> Unit) {
                 }
             }
 
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().offset(y = 4.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                 Box {
                     Surface(
                         onClick = { selectedSpeed = speed; speedMenuExpanded = true },
@@ -325,7 +326,15 @@ fun NowPlayingScreen(controller: MediaController?, onBack: () -> Unit) {
                             }
                         }
                     }
-                    DropdownMenu(expanded = speedMenuExpanded, onDismissRequest = { speedMenuExpanded = false }) {
+                    DropdownMenu(
+                        expanded = speedMenuExpanded,
+                        onDismissRequest = { speedMenuExpanded = false },
+                        modifier = Modifier.vibraMenuSurface(),
+                        containerColor = Color.Transparent,
+                        tonalElevation = 0.dp,
+                        shadowElevation = 10.dp,
+                        shape = RoundedCornerShape(18.dp)
+                    ) {
                         Text("VELOCIDAD DE REPRODUCCIÓN", Modifier.padding(horizontal = 16.dp, vertical = 8.dp), color = PlayerTextSecondary, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                         listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f).forEach { rate ->
                             DropdownMenuItem(
@@ -351,8 +360,7 @@ fun NowPlayingScreen(controller: MediaController?, onBack: () -> Unit) {
                     DropdownMenu(
                         expanded = crossfadeMenuExpanded,
                         onDismissRequest = { crossfadeMenuExpanded = false },
-                        modifier = Modifier.background(Color(0xE6101830), RoundedCornerShape(18.dp))
-                            .border(1.dp, VibraGradient, RoundedCornerShape(18.dp)),
+                        modifier = Modifier.vibraMenuSurface(),
                         containerColor = Color.Transparent,
                         tonalElevation = 0.dp,
                         shadowElevation = 10.dp,
@@ -400,6 +408,33 @@ fun NowPlayingScreen(controller: MediaController?, onBack: () -> Unit) {
             }
             if (controller == null) CircularProgressIndicator(color = PlayerPrimary)
         }
+    }
+}
+
+@Composable
+private fun TransportGlyph(previous: Boolean) {
+    Canvas(Modifier.size(23.dp)) {
+        val barX = if (previous) size.width * 0.22f else size.width * 0.78f
+        val triangle = Path().apply {
+            if (previous) {
+                moveTo(size.width * 0.76f, size.height * 0.12f)
+                lineTo(size.width * 0.76f, size.height * 0.88f)
+                lineTo(size.width * 0.30f, size.height * 0.50f)
+            } else {
+                moveTo(size.width * 0.24f, size.height * 0.12f)
+                lineTo(size.width * 0.24f, size.height * 0.88f)
+                lineTo(size.width * 0.70f, size.height * 0.50f)
+            }
+            close()
+        }
+        drawPath(triangle, Color.White)
+        drawLine(
+            color = Color.White,
+            start = androidx.compose.ui.geometry.Offset(barX, size.height * 0.12f),
+            end = androidx.compose.ui.geometry.Offset(barX, size.height * 0.88f),
+            strokeWidth = 2.2.dp.toPx(),
+            cap = StrokeCap.Round
+        )
     }
 }
 
