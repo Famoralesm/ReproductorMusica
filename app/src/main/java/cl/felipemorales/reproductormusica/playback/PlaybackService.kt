@@ -210,6 +210,9 @@ class PlaybackService : MediaSessionService() {
         standbyPlayer.shuffleModeEnabled = activePlayer.shuffleModeEnabled
         standbyPlayer.playbackParameters = activePlayer.playbackParameters
         standbyPlayer.setMediaItems(queue, nextIndex, 0L)
+        if (activePlayer.shuffleModeEnabled) {
+            standbyPlayer.setShuffleOrder(activePlayer.shuffleOrder)
+        }
         standbyPlayer.volume = 0f
         standbyPlayer.prepare()
     }
