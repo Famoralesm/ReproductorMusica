@@ -279,7 +279,10 @@ fun LibraryScreen(
                                 AudioRow(
                                     favorite.title, "${favorite.artist} · ${favorite.album}",
                                     favorite.artworkUri?.let { Uri.parse(it) }, favorite.durationMs.toTrackDuration(),
-                                    onClick = { onPlaySong(song) },
+                                    onClick = {
+                                        val index = favoriteSongs.indexOfFirst { it.songId == favorite.songId }
+                                        onPlayQueue(favoriteSongs.map { it.toAudioItem() }, index)
+                                    },
                                     trailingContent = {
                                         TextButton(onClick = { viewModel.toggleFavorite(song) }) {
                                             Text("★", color = PlayerPrimary)

@@ -113,6 +113,7 @@ class MainActivity : ComponentActivity() {
         val controller = mediaController
         if (controller == null) {
             pendingSong = song
+            pendingQueue = null
             return
         }
         startPlayback(controller, song)
