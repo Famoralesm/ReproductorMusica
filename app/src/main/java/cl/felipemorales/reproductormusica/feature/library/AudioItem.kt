@@ -58,7 +58,9 @@ enum class LibrarySection(val label: String) {
     ALBUMS("Álbumes"),
     ARTISTS("Artistas"),
     FOLDERS("Carpetas"),
-    GENRES("Géneros")
+    GENRES("Géneros"),
+    FAVORITES("Favoritos"),
+    PLAYLISTS("Playlists")
 }
 
 fun Long.toTrackDuration(): String {
