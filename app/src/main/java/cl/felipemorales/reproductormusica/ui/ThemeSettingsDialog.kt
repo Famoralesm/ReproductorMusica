@@ -38,9 +38,6 @@ fun ThemeSettingsDialog(onDismiss: () -> Unit) {
             modifier = Modifier.fillMaxWidth().vibraMenuSurface(),
             shape = RoundedCornerShape(18.dp),
             color = Color.Transparent,
-            border = BorderStroke(1.dp, androidx.compose.ui.graphics.Brush.linearGradient(
-                listOf(PlayerPrimary, cl.felipemorales.reproductormusica.ui.theme.PlayerAccentViolet)
-            ))
         ) {
             Column(
                 modifier = Modifier.padding(22.dp),
