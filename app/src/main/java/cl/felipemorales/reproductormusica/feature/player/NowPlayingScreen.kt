@@ -98,7 +98,7 @@ fun NowPlayingScreen(controller: MediaController?, onBack: () -> Unit) {
     var hasRecordPermission by remember {
         mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
     }
-    var visualizerBars by remember { mutableStateOf(List(32) { 0.04f }) }
+    var visualizerBars by rememberSaveable { mutableStateOf(List(32) { 0.04f }) }
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         hasRecordPermission = granted
         visualizerEnabled = granted
