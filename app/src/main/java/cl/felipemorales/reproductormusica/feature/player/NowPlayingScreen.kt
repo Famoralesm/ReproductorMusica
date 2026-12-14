@@ -225,7 +225,7 @@ fun NowPlayingScreen(controller: MediaController?, onBack: () -> Unit) {
                         color = if (shuffle) PlayerPrimary.copy(alpha = 0.22f) else PlayerSurface.copy(alpha = 0.28f),
                         border = androidx.compose.foundation.BorderStroke(1.5.dp, VibraGradient)
                     ) {
-                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Box(Modifier.fillMaxSize().offset(y = 2.dp), contentAlignment = Alignment.Center) {
                             Text("⇄", color = if (shuffle) PlayerPrimary else PlayerTextSecondary, style = MaterialTheme.typography.titleLarge)
                         }
                     }
@@ -237,7 +237,7 @@ fun NowPlayingScreen(controller: MediaController?, onBack: () -> Unit) {
                         color = PlayerSurface.copy(alpha = 0.30f),
                         border = androidx.compose.foundation.BorderStroke(1.8.dp, VibraGradient)
                     ) {
-                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Box(Modifier.fillMaxSize().offset(y = 2.dp), contentAlignment = Alignment.Center) {
                             Text("|◀", color = PlayerTextPrimary, style = MaterialTheme.typography.headlineSmall)
                         }
                     }
@@ -268,7 +268,7 @@ fun NowPlayingScreen(controller: MediaController?, onBack: () -> Unit) {
                         color = PlayerSurface.copy(alpha = 0.30f),
                         border = androidx.compose.foundation.BorderStroke(1.8.dp, VibraGradient)
                     ) {
-                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Box(Modifier.fillMaxSize().offset(y = 2.dp), contentAlignment = Alignment.Center) {
                             Text("▶|", color = PlayerTextPrimary, style = MaterialTheme.typography.headlineSmall)
                         }
                     }
@@ -287,7 +287,7 @@ fun NowPlayingScreen(controller: MediaController?, onBack: () -> Unit) {
                         color = if (repeatMode == Player.REPEAT_MODE_OFF) PlayerSurface.copy(alpha = 0.28f) else PlayerPrimary.copy(alpha = 0.20f),
                         border = androidx.compose.foundation.BorderStroke(1.5.dp, VibraGradient)
                     ) {
-                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Box(Modifier.fillMaxSize().offset(y = 2.dp), contentAlignment = Alignment.Center) {
                             Text(
                                 if (repeatMode == Player.REPEAT_MODE_ONE) "↻¹" else "↻",
                                 color = if (repeatMode == Player.REPEAT_MODE_OFF) PlayerTextSecondary else PlayerPrimary,
@@ -363,15 +363,17 @@ private fun NeonProgressSlider(
             val y = size.height / 2f
             val left = inset
             val right = size.width - inset
-            val pending = Brush.horizontalGradient(listOf(PlayerPrimary.copy(alpha = 0.58f), PlayerAccentViolet.copy(alpha = 0.58f)))
-            val active = Brush.horizontalGradient(listOf(PlayerPrimary, PlayerAccentViolet))
-            drawLine(pending, androidx.compose.ui.geometry.Offset(left, y), androidx.compose.ui.geometry.Offset(right, y), 8.dp.toPx(), StrokeCap.Round)
+            val pending = Brush.horizontalGradient(listOf(Color(0xFF55C8FF), Color(0xFF9B6BFF)))
+            val active = Brush.horizontalGradient(listOf(Color(0xFF8BE4FF), Color(0xFFC49AFF)))
+            drawLine(pending, androidx.compose.ui.geometry.Offset(left, y), androidx.compose.ui.geometry.Offset(right, y), 9.dp.toPx(), StrokeCap.Round)
             val x = left + (right - left) * fraction
             if (fraction > 0f) {
-                drawLine(active, androidx.compose.ui.geometry.Offset(left, y), androidx.compose.ui.geometry.Offset(x, y), 18.dp.toPx(), StrokeCap.Round, alpha = 0.42f)
-                drawLine(active, androidx.compose.ui.geometry.Offset(left, y), androidx.compose.ui.geometry.Offset(x, y), 7.dp.toPx(), StrokeCap.Round)
-                drawCircle(PlayerPrimary.copy(alpha = 0.42f), 10.dp.toPx(), androidx.compose.ui.geometry.Offset(x, y))
-                drawCircle(Color.White, 4.dp.toPx(), androidx.compose.ui.geometry.Offset(x, y))
+                // Halo amplio y núcleo opaco: el tramo reproducido debe verse fluorescente, no lavado.
+                drawLine(active, androidx.compose.ui.geometry.Offset(left, y), androidx.compose.ui.geometry.Offset(x, y), 25.dp.toPx(), StrokeCap.Round, alpha = 0.58f)
+                drawLine(active, androidx.compose.ui.geometry.Offset(left, y), androidx.compose.ui.geometry.Offset(x, y), 15.dp.toPx(), StrokeCap.Round, alpha = 0.92f)
+                drawLine(active, androidx.compose.ui.geometry.Offset(left, y), androidx.compose.ui.geometry.Offset(x, y), 8.dp.toPx(), StrokeCap.Round)
+                drawCircle(Color(0xFF55C8FF), 12.dp.toPx(), androidx.compose.ui.geometry.Offset(x, y), alpha = 0.78f)
+                drawCircle(Color.White, 4.5.dp.toPx(), androidx.compose.ui.geometry.Offset(x, y))
             }
         }
         Slider(
