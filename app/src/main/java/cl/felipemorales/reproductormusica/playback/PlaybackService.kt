@@ -19,6 +19,7 @@ import kotlin.math.min
  * transición ambos reproducen en paralelo y, al terminar, la sesión cambia al
  * reproductor entrante sin desconectar los MediaController.
  */
+@OptIn(UnstableApi::class)
 class PlaybackService : MediaSessionService() {
     private var mediaSession: MediaSession? = null
     private lateinit var activePlayer: ExoPlayer
