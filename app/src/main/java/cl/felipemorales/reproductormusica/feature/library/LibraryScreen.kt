@@ -73,6 +73,7 @@ import cl.felipemorales.reproductormusica.ui.theme.PlayerSurfaceElevated
 import cl.felipemorales.reproductormusica.ui.theme.PlayerTextPrimary
 import cl.felipemorales.reproductormusica.ui.theme.PlayerTextSecondary
 import cl.felipemorales.reproductormusica.ui.VibraLibreBackground
+import cl.felipemorales.reproductormusica.ui.vibraMenuSurface
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.flowOf
 import cl.felipemorales.reproductormusica.data.local.FavoriteEntity
@@ -191,7 +192,7 @@ fun LibraryScreen(
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
-                        .background(PlayerSurface, RoundedCornerShape(16.dp)).padding(5.dp),
+                        .vibraMenuSurface().padding(5.dp),
                     horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     LibrarySection.entries.forEach { section ->
