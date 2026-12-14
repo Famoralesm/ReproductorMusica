@@ -30,6 +30,7 @@ class PlaybackService : MediaSessionService() {
     private var crossfadeRunDurationMs = 0L
     private var crossfadeInProgress = false
     private var outgoingMediaId: String? = null
+    private lateinit var playbackPreferences: android.content.SharedPreferences
 
     private val preferencesListener =
         android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
@@ -41,27 +42,20 @@ class PlaybackService : MediaSessionService() {
 
     private val crossfadeTicker = object : Runnable {
         override fun run() {
-            if (!crossfadeInProgress) return
-
-            if (!activePlayer.isPlaying) {
+            if (!crossfadeInProgress) {
+                monitorCrossfade()
+            } else if (!activePlayer.isPlaying) {
                 standbyPlayer.pause()
-                mainHandler.postDelayed(this, TICK_INTERVAL_MS)
-                return
-            }
-
-            if (!standbyPlayer.isPlaying) standbyPlayer.play()
-            val elapsed = (activePlayer.currentPosition - crossfadeStartPositionMs).coerceAtLeast(0L)
-            val fraction = (elapsed.toFloat() / crossfadeRunDurationMs.coerceAtLeast(1L))
-                .coerceIn(0f, 1f)
-
-            activePlayer.volume = 1f - fraction
-            standbyPlayer.volume = fraction
-
-            if (fraction >= 1f) {
-                finishCrossfade()
             } else {
-                mainHandler.postDelayed(this, TICK_INTERVAL_MS)
+                if (!standbyPlayer.isPlaying) standbyPlayer.play()
+                val elapsed = (activePlayer.currentPosition - crossfadeStartPositionMs).coerceAtLeast(0L)
+                val fraction = (elapsed.toFloat() / crossfadeRunDurationMs.coerceAtLeast(1L))
+                    .coerceIn(0f, 1f)
+                activePlayer.volume = 1f - fraction
+                standbyPlayer.volume = fraction
+                if (fraction >= 1f) finishCrossfade()
             }
+            mainHandler.postDelayed(this, TICK_INTERVAL_MS)
         }
     }
 
@@ -73,9 +67,7 @@ class PlaybackService : MediaSessionService() {
         }
 
         override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) {
-            if (crossfadeInProgress && mediaItem?.mediaId != outgoingMediaId) {
-                cancelCrossfade()
-            }
+            if (crossfadeInProgress && mediaItem?.mediaId != outgoingMediaId) cancelCrossfade()
         }
 
         override fun onPositionDiscontinuity(
@@ -100,11 +92,10 @@ class PlaybackService : MediaSessionService() {
         activePlayer = createPlayer(sessionId, handleAudioFocus = true)
         standbyPlayer = createPlayer(0, handleAudioFocus = false)
         activePlayer.addListener(playerListener)
-        standbyPlayer.addListener(playerListener)
         mediaSession = MediaSession.Builder(this, activePlayer).build()
 
         crossfadeDurationMs = CrossfadePreferences.read(this) * 1_000L
-        CrossfadePreferences.observe(this, preferencesListener)
+        playbackPreferences = CrossfadePreferences.observe(this, preferencesListener)
         PlaybackAudioSession.publish(sessionId)
         mainHandler.post(crossfadeTicker)
     }
@@ -153,8 +144,6 @@ class PlaybackService : MediaSessionService() {
         standbyPlayer.volume = 0f
         standbyPlayer.prepare()
         if (activePlayer.isPlaying) standbyPlayer.play()
-        mainHandler.removeCallbacks(crossfadeTicker)
-        mainHandler.post(crossfadeTicker)
     }
 
     private fun finishCrossfade() {
@@ -165,10 +154,11 @@ class PlaybackService : MediaSessionService() {
         incoming.volume = 1f
         incoming.setAudioAttributes(AudioAttributes.DEFAULT, true)
         outgoing.pause()
-        mediaSession?.setPlayer(incoming)
-
+        outgoing.removeListener(playerListener)
         activePlayer = incoming
         standbyPlayer = outgoing
+        activePlayer.addListener(playerListener)
+        mediaSession?.setPlayer(activePlayer)
         standbyPlayer.volume = 1f
         standbyPlayer.setAudioAttributes(AudioAttributes.DEFAULT, false)
         standbyPlayer.stop()
@@ -179,13 +169,10 @@ class PlaybackService : MediaSessionService() {
         crossfadeStartPositionMs = 0L
         crossfadeRunDurationMs = 0L
         PlaybackAudioSession.publish(activePlayer.audioSessionId)
-        mainHandler.removeCallbacks(crossfadeTicker)
-        mainHandler.postDelayed(crossfadeTicker, TICK_INTERVAL_MS)
     }
 
     private fun cancelCrossfade() {
         if (!crossfadeInProgress) return
-        mainHandler.removeCallbacks(crossfadeTicker)
         standbyPlayer.pause()
         standbyPlayer.stop()
         standbyPlayer.clearMediaItems()
@@ -195,17 +182,14 @@ class PlaybackService : MediaSessionService() {
         outgoingMediaId = null
         crossfadeStartPositionMs = 0L
         crossfadeRunDurationMs = 0L
-        mainHandler.postDelayed(crossfadeTicker, TICK_INTERVAL_MS)
     }
 
     override fun onDestroy() {
         mainHandler.removeCallbacksAndMessages(null)
-        CrossfadePreferences.observe(this, preferencesListener)
-            .unregisterOnSharedPreferenceChangeListener(preferencesListener)
+        playbackPreferences.unregisterOnSharedPreferenceChangeListener(preferencesListener)
         mediaSession?.release()
         mediaSession = null
         activePlayer.removeListener(playerListener)
-        standbyPlayer.removeListener(playerListener)
         activePlayer.release()
         standbyPlayer.release()
         PlaybackAudioSession.publish(0)
