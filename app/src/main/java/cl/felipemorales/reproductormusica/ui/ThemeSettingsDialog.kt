@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Modifier
+import cl.felipemorales.reproductormusica.ui.vibraMenuSurface
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -18,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.shape.RoundedCornerShape
 import cl.felipemorales.reproductormusica.ui.theme.PlayerBackground
 import cl.felipemorales.reproductormusica.ui.theme.PlayerPrimary
 import cl.felipemorales.reproductormusica.ui.theme.PlayerTextPrimary
@@ -33,6 +36,8 @@ fun ThemeSettingsDialog(onDismiss: () -> Unit) {
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = Modifier.vibraMenuSurface(),
+        shape = RoundedCornerShape(18.dp),
         title = { Text("Personaliza VibraLibre", color = PlayerTextPrimary, fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -48,7 +53,7 @@ fun ThemeSettingsDialog(onDismiss: () -> Unit) {
                             contentColor = theme.primary
                         )
                     ) {
-                        Text(if (selected == theme) "✓  undefined" else theme.label)
+                        Text(if (selected == theme) "✓  ${theme.label}" else theme.label)
                     }
                 }
                 Text("TRANSICIÓN DE FONDOS: $interval segundos", color = PlayerTextPrimary, fontWeight = FontWeight.SemiBold)
@@ -65,7 +70,7 @@ fun ThemeSettingsDialog(onDismiss: () -> Unit) {
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("Listo", color = PlayerPrimary) } },
-        containerColor = PlayerBackground,
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         titleContentColor = PlayerTextPrimary,
         textContentColor = PlayerTextSecondary
     )
