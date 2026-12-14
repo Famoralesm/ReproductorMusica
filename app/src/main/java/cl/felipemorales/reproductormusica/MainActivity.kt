@@ -49,6 +49,7 @@ import androidx.media3.session.SessionToken
 import cl.felipemorales.reproductormusica.feature.library.AudioItem
 import cl.felipemorales.reproductormusica.feature.library.LibraryScreen
 import cl.felipemorales.reproductormusica.feature.library.LibraryViewModel
+import cl.felipemorales.reproductormusica.feature.importmusic.ImportMusicDialog
 import cl.felipemorales.reproductormusica.playback.PlaybackService
 import cl.felipemorales.reproductormusica.feature.player.NowPlayingScreen
 import cl.felipemorales.reproductormusica.ui.VibraLibreBackground
@@ -226,6 +227,7 @@ private fun SonoraRoot(
 
 @Composable
 private fun HomeScreen(modifier: Modifier = Modifier, onOpenLibrary: () -> Unit) {
+    var showImportDialog by rememberSaveable { mutableStateOf(false) }
     VibraLibreBackground(modifier.fillMaxSize()) {
         Column(
             modifier = Modifier.fillMaxSize()
@@ -247,6 +249,17 @@ private fun HomeScreen(modifier: Modifier = Modifier, onOpenLibrary: () -> Unit)
                     Text("Abrir biblioteca", fontWeight = FontWeight.Bold)
                 }
             }
+            Column(
+                modifier = Modifier.fillMaxWidth().background(PlayerSurface.copy(alpha = 0.38f), RoundedCornerShape(24.dp)).padding(22.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text("Añadir música", color = PlayerTextPrimary, style = androidx.compose.material3.MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                Text("Importa archivos de audio propios y guárdalos en tu carpeta musical de VibraLibre.", color = PlayerTextSecondary)
+                Button(onClick = { showImportDialog = true }, colors = ButtonDefaults.buttonColors(containerColor = PlayerPrimary, contentColor = PlayerBackground), contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp)) {
+                    Text("Importar música", fontWeight = FontWeight.Bold)
+                }
+            }
         }
     }
+    if (showImportDialog) ImportMusicDialog(onDismiss = { showImportDialog = false })
 }
