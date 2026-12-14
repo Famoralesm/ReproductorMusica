@@ -9,7 +9,7 @@ import android.content.SharedPreferences
 object CrossfadePreferences {
     const val FILE_NAME = "vibralibre_playback"
     const val KEY_CROSSFADE_SECONDS = "crossfade_seconds"
-    val OPTIONS_SECONDS = listOf(0, 2, 3, 4, 5, 6, 8, 10)
+    val OPTIONS_SECONDS = listOf(0, 3, 6, 9, 12, 15, 18)
 
     fun read(context: Context): Int =
         context.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE)
