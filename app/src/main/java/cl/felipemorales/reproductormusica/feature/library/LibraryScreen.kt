@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -32,6 +33,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -39,7 +41,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -68,6 +72,10 @@ import cl.felipemorales.reproductormusica.ui.theme.PlayerSurfaceElevated
 import cl.felipemorales.reproductormusica.ui.theme.PlayerTextPrimary
 import cl.felipemorales.reproductormusica.ui.theme.PlayerTextSecondary
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.flowOf
+import cl.felipemorales.reproductormusica.data.local.FavoriteEntity
+import cl.felipemorales.reproductormusica.data.local.PlaylistEntity
+import cl.felipemorales.reproductormusica.data.local.PlaylistTrackEntity
 import kotlinx.coroutines.withContext
 
 @Composable
@@ -78,6 +86,18 @@ fun LibraryScreen(
 ) {
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsState()
+    val favoriteSongs by viewModel.favoriteSongs.collectAsState()
+    val playlists by viewModel.playlists.collectAsState()
+    var selectedPlaylistId by remember { mutableStateOf<Long?>(null) }
+    var addingSongs by remember { mutableStateOf(false) }
+    var showPlaylistEditor by remember { mutableStateOf(false) }
+    var editingPlaylistId by remember { mutableStateOf<Long?>(null) }
+    var playlistName by remember { mutableStateOf("") }
+    var playlistToDelete by remember { mutableStateOf<PlaylistEntity?>(null) }
+    val playlistTracksFlow = remember(selectedPlaylistId) {
+        selectedPlaylistId?.let(viewModel::observePlaylistTracks) ?: flowOf<List<PlaylistTrackEntity>>(emptyList())
+    }
+    val playlistTracks by playlistTracksFlow.collectAsState(initial = emptyList())
     var hasPermission by remember { mutableStateOf(hasAudioPermission(context)) }
     var selectedSection by remember { mutableStateOf(LibrarySection.SONGS) }
 
@@ -211,7 +231,16 @@ fun LibraryScreen(
                             item { EmptyState("Todavía no hay canciones", "No encontramos archivos de audio compatibles en la biblioteca multimedia del dispositivo.") }
                         } else {
                             items(uiState.songs, key = { it.id }) { song ->
-                                AudioRow(song.title, "${song.artist} · ${song.album}", song.artworkUri, song.durationMs.toTrackDuration(), onClick = { onPlaySong(song) })
+                                val isFavorite = favoriteSongs.any { it.songId == song.id }
+                                AudioRow(
+                                    song.title, "${song.artist} · ${song.album}", song.artworkUri,
+                                    song.durationMs.toTrackDuration(), onClick = { onPlaySong(song) },
+                                    trailingContent = {
+                                        TextButton(onClick = { viewModel.toggleFavorite(song) }) {
+                                            Text(if (isFavorite) "★" else "☆", color = if (isFavorite) PlayerPrimary else PlayerTextSecondary)
+                                        }
+                                    }
+                                )
                             }
                         }
                     }
@@ -239,6 +268,111 @@ fun LibraryScreen(
                             AudioRow(genre.name, "${genre.songCount} canciones", null, leadingSymbol = "♫")
                         }
                     }
+                    LibrarySection.FAVORITES -> {
+                        if (favoriteSongs.isEmpty()) {
+                            item { EmptyState("Todavía no tienes favoritos", "Marca una canción con la estrella para encontrarla rápidamente aquí.") }
+                        } else {
+                            items(favoriteSongs, key = { it.songId }) { favorite ->
+                                val song = favorite.toAudioItem()
+                                AudioRow(
+                                    favorite.title, "${favorite.artist} · ${favorite.album}",
+                                    favorite.artworkUri?.let(Uri::parse), favorite.durationMs.toTrackDuration(),
+                                    onClick = { onPlaySong(song) },
+                                    trailingContent = {
+                                        TextButton(onClick = { viewModel.toggleFavorite(song) }) {
+                                            Text("★", color = PlayerPrimary)
+                                        }
+                                    }
+                                )
+                            }
+                        }
+                    }
+                    LibrarySection.PLAYLISTS -> {
+                        if (selectedPlaylistId == null) {
+                            item {
+                                Button(
+                                    onClick = { editingPlaylistId = null; playlistName = ""; showPlaylistEditor = true },
+                                    colors = ButtonDefaults.buttonColors(containerColor = PlayerPrimary, contentColor = PlayerBackground)
+                                ) { Text("＋ Nueva playlist", fontWeight = FontWeight.Bold) }
+                            }
+                            if (playlists.isEmpty()) {
+                                item { EmptyState("Todavía no tienes playlists", "Crea una lista y agrega las canciones que quieras escuchar.") }
+                            } else {
+                                items(playlists, key = { it.playlistId }) { playlist ->
+                                    AudioRow(
+                                        playlist.name, "Lista personal",
+                                        null, leadingSymbol = "♫",
+                                        onClick = { selectedPlaylistId = playlist.playlistId; addingSongs = false },
+                                        trailingContent = {
+                                            Row {
+                                                TextButton(onClick = {
+                                                    editingPlaylistId = playlist.playlistId
+                                                    playlistName = playlist.name
+                                                    showPlaylistEditor = true
+                                                }) { Text("Editar", color = PlayerPrimary) }
+                                                TextButton(onClick = { playlistToDelete = playlist }) { Text("Eliminar", color = PlayerTextSecondary) }
+                                            }
+                                        }
+                                    )
+                                }
+                            }
+                        } else {
+                            val selectedPlaylist = playlists.firstOrNull { it.playlistId == selectedPlaylistId }
+                            item {
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    TextButton(onClick = { selectedPlaylistId = null; addingSongs = false }) { Text("← Todas las playlists", color = PlayerPrimary) }
+                                    Text(selectedPlaylist?.name ?: "Playlist", color = PlayerTextPrimary, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Button(
+                                            onClick = { addingSongs = !addingSongs },
+                                            colors = ButtonDefaults.buttonColors(containerColor = PlayerPrimary, contentColor = PlayerBackground)
+                                        ) { Text(if (addingSongs) "Terminar" else "＋ Agregar canciones") }
+                                        TextButton(onClick = {
+                                            selectedPlaylist?.let {
+                                                editingPlaylistId = it.playlistId
+                                                playlistName = it.name
+                                                showPlaylistEditor = true
+                                            }
+                                        }) { Text("Renombrar", color = PlayerPrimary) }
+                                        TextButton(onClick = { selectedPlaylist?.let { playlistToDelete = it } }) { Text("Eliminar", color = PlayerTextSecondary) }
+                                    }
+                                }
+                            }
+                            if (addingSongs) {
+                                val availableSongs = uiState.songs.filterNot { song -> playlistTracks.any { it.songId == song.id } }
+                                if (availableSongs.isEmpty()) item { EmptyState("No hay canciones nuevas", "Todas las canciones disponibles ya están en esta playlist.") }
+                                else items(availableSongs, key = { it.id }) { song ->
+                                    AudioRow(
+                                        song.title, "${song.artist} · ${song.album}", song.artworkUri,
+                                        song.durationMs.toTrackDuration(),
+                                        onClick = {
+                                            selectedPlaylistId?.let { viewModel.addSongToPlaylist(it, song, playlistTracks.size) }
+                                            addingSongs = false
+                                        },
+                                        trailingContent = { Text("＋", color = PlayerPrimary, style = MaterialTheme.typography.titleLarge) }
+                                    )
+                                }
+                            } else {
+                                if (playlistTracks.isEmpty()) item { EmptyState("Playlist vacía", "Usa «Agregar canciones» para empezar a llenarla.") }
+                                else items(playlistTracks, key = { it.songId }) { track ->
+                                    val song = track.toAudioItem()
+                                    val index = playlistTracks.indexOfFirst { it.songId == track.songId }
+                                    AudioRow(
+                                        track.title, "${track.artist} · ${track.album}",
+                                        track.artworkUri?.let(Uri::parse), track.durationMs.toTrackDuration(),
+                                        onClick = { onPlaySong(song) },
+                                        trailingContent = {
+                                            Row {
+                                                TextButton(onClick = { selectedPlaylistId?.let { viewModel.movePlaylistSong(it, playlistTracks, index, index - 1) } }, enabled = index > 0) { Text("↑", color = PlayerPrimary) }
+                                                TextButton(onClick = { selectedPlaylistId?.let { viewModel.movePlaylistSong(it, playlistTracks, index, index + 1) } }, enabled = index < playlistTracks.lastIndex) { Text("↓", color = PlayerPrimary) }
+                                                TextButton(onClick = { selectedPlaylistId?.let { viewModel.removeSongFromPlaylist(it, track.songId) } }) { Text("×", color = PlayerTextSecondary) }
+                                            }
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -253,6 +387,50 @@ fun LibraryScreen(
             )
         }
     }
+
+    if (showPlaylistEditor) {
+        AlertDialog(
+            onDismissRequest = { showPlaylistEditor = false },
+            title = { Text(if (editingPlaylistId == null) "Crear playlist" else "Renombrar playlist") },
+            text = {
+                TextField(
+                    value = playlistName,
+                    onValueChange = { playlistName = it },
+                    singleLine = true,
+                    label = { Text("Nombre de la playlist") }
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = playlistName.isNotBlank(),
+                    onClick = {
+                        val editingId = editingPlaylistId
+                        if (editingId == null) viewModel.createPlaylist(playlistName)
+                        else viewModel.renamePlaylist(editingId, playlistName)
+                        showPlaylistEditor = false
+                    }
+                ) { Text("Guardar") }
+            },
+            dismissButton = { TextButton(onClick = { showPlaylistEditor = false }) { Text("Cancelar") } }
+        )
+    }
+
+    playlistToDelete?.let { playlist ->
+        AlertDialog(
+            onDismissRequest = { playlistToDelete = null },
+            title = { Text("Eliminar playlist") },
+            text = { Text("¿Quieres eliminar «${playlist.name}»? Esta acción no se puede deshacer.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.deletePlaylist(playlist.playlistId)
+                    if (selectedPlaylistId == playlist.playlistId) selectedPlaylistId = null
+                    playlistToDelete = null
+                }) { Text("Eliminar") }
+            },
+            dismissButton = { TextButton(onClick = { playlistToDelete = null }) { Text("Cancelar") } }
+        )
+    }
+
 }
 
 @Composable
@@ -316,7 +494,8 @@ private fun AudioRow(
     artworkUri: android.net.Uri?,
     duration: String? = null,
     leadingSymbol: String = "♫",
-    onClick: () -> Unit = {}
+    onClick: () -> Unit = {},
+    trailingContent: (@Composable () -> Unit)? = null
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().background(PlayerSurface, RoundedCornerShape(18.dp)).clickable(onClick = onClick).padding(12.dp),
@@ -329,6 +508,7 @@ private fun AudioRow(
             Text(subtitle, color = PlayerTextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall)
         }
         if (duration != null) Text(duration, color = PlayerTextSecondary, style = MaterialTheme.typography.labelSmall)
+        trailingContent?.invoke()
     }
 }
 
@@ -378,3 +558,29 @@ private fun requiredAudioPermission(): String =
 
 private fun hasAudioPermission(context: android.content.Context): Boolean =
     ContextCompat.checkSelfPermission(context, requiredAudioPermission()) == PackageManager.PERMISSION_GRANTED
+
+private fun FavoriteEntity.toAudioItem() = AudioItem(
+    id = songId,
+    title = title,
+    artist = artist,
+    album = album,
+    durationMs = durationMs,
+    albumId = 0L,
+    contentUri = Uri.parse(contentUri),
+    artworkUri = artworkUri?.let(Uri::parse),
+    folderId = "",
+    folderName = ""
+)
+
+private fun PlaylistTrackEntity.toAudioItem() = AudioItem(
+    id = songId,
+    title = title,
+    artist = artist,
+    album = album,
+    durationMs = durationMs,
+    albumId = 0L,
+    contentUri = Uri.parse(contentUri),
+    artworkUri = artworkUri?.let(Uri::parse),
+    folderId = "",
+    folderName = ""
+)
