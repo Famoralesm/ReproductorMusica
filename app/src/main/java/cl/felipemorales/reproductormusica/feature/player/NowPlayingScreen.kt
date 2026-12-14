@@ -218,14 +218,30 @@ fun NowPlayingScreen(controller: MediaController?, onBack: () -> Unit) {
             }
 
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                IconButton(modifier = Modifier.size(48.dp), onClick = { controller?.shuffleModeEnabled = !shuffle }) {
-                    Surface(modifier = Modifier.size(36.dp), shape = CircleShape, color = if (shuffle) PlayerPrimary.copy(alpha = 0.20f) else Color.Transparent) {
+                IconButton(modifier = Modifier.size(52.dp), onClick = { controller?.shuffleModeEnabled = !shuffle }) {
+                    Surface(
+                        modifier = Modifier.size(42.dp),
+                        shape = CircleShape,
+                        color = if (shuffle) PlayerPrimary.copy(alpha = 0.22f) else PlayerSurface.copy(alpha = 0.28f),
+                        border = androidx.compose.foundation.BorderStroke(1.5.dp, VibraGradient)
+                    ) {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Text("⇄", color = if (shuffle) PlayerPrimary else PlayerTextSecondary, style = MaterialTheme.typography.titleMedium)
+                            Text("⇄", color = if (shuffle) PlayerPrimary else PlayerTextSecondary, style = MaterialTheme.typography.titleLarge)
                         }
                     }
                 }
-                IconButton(onClick = { controller?.seekToPrevious() }) { Text("|◀", color = PlayerTextPrimary, style = MaterialTheme.typography.headlineSmall) }
+                IconButton(onClick = { controller?.seekToPrevious() }, modifier = Modifier.size(52.dp)) {
+                    Surface(
+                        modifier = Modifier.size(48.dp),
+                        shape = CircleShape,
+                        color = PlayerSurface.copy(alpha = 0.30f),
+                        border = androidx.compose.foundation.BorderStroke(1.8.dp, VibraGradient)
+                    ) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Text("|◀", color = PlayerTextPrimary, style = MaterialTheme.typography.headlineSmall)
+                        }
+                    }
+                }
                 Box(Modifier.size(68.dp).clickable { if (controller?.isPlaying == true) controller.pause() else controller?.play() }, contentAlignment = Alignment.Center) {
                     Canvas(Modifier.fillMaxSize()) { drawCircle(VibraGradient, style = Stroke(width = 2.5.dp.toPx())) }
                     Canvas(Modifier.size(27.dp)) {
@@ -245,7 +261,18 @@ fun NowPlayingScreen(controller: MediaController?, onBack: () -> Unit) {
                         }
                     }
                 }
-                IconButton(onClick = { controller?.seekToNext() }) { Text("▶|", color = PlayerTextPrimary, style = MaterialTheme.typography.headlineSmall) }
+                IconButton(onClick = { controller?.seekToNext() }, modifier = Modifier.size(52.dp)) {
+                    Surface(
+                        modifier = Modifier.size(48.dp),
+                        shape = CircleShape,
+                        color = PlayerSurface.copy(alpha = 0.30f),
+                        border = androidx.compose.foundation.BorderStroke(1.8.dp, VibraGradient)
+                    ) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Text("▶|", color = PlayerTextPrimary, style = MaterialTheme.typography.headlineSmall)
+                        }
+                    }
+                }
                 IconButton(onClick = {
                     val next = when (repeatMode) {
                         Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
@@ -253,8 +280,21 @@ fun NowPlayingScreen(controller: MediaController?, onBack: () -> Unit) {
                         else -> Player.REPEAT_MODE_OFF
                     }
                     controller?.repeatMode = next
-                }) {
-                    Text(if (repeatMode == Player.REPEAT_MODE_ONE) "↻¹" else "↻", color = if (repeatMode == Player.REPEAT_MODE_OFF) PlayerTextSecondary else PlayerPrimary)
+                }, modifier = Modifier.size(52.dp)) {
+                    Surface(
+                        modifier = Modifier.size(42.dp),
+                        shape = CircleShape,
+                        color = if (repeatMode == Player.REPEAT_MODE_OFF) PlayerSurface.copy(alpha = 0.28f) else PlayerPrimary.copy(alpha = 0.20f),
+                        border = androidx.compose.foundation.BorderStroke(1.5.dp, VibraGradient)
+                    ) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Text(
+                                if (repeatMode == Player.REPEAT_MODE_ONE) "↻¹" else "↻",
+                                color = if (repeatMode == Player.REPEAT_MODE_OFF) PlayerTextSecondary else PlayerPrimary,
+                                style = MaterialTheme.typography.titleLarge
+                            )
+                        }
+                    }
                 }
             }
 
@@ -363,7 +403,15 @@ private fun VisualizerBars(values: List<Float>) {
             val topLeft = androidx.compose.ui.geometry.Offset(index * (width + gap), (size.height - height) / 2f)
             val barSize = androidx.compose.ui.geometry.Size(width, height)
             val radius = androidx.compose.ui.geometry.CornerRadius(width / 2f)
-            drawRoundRect(VibraGradient, topLeft, barSize, radius, alpha = 0.30f)
+            val glowInset = 4.dp.toPx()
+            drawRoundRect(
+                VibraGradient,
+                androidx.compose.ui.geometry.Offset(topLeft.x - glowInset, topLeft.y - glowInset),
+                androidx.compose.ui.geometry.Size(barSize.width + glowInset * 2f, barSize.height + glowInset * 2f),
+                androidx.compose.ui.geometry.CornerRadius(width / 2f + glowInset),
+                alpha = 0.20f
+            )
+            drawRoundRect(VibraGradient, topLeft, barSize, radius, alpha = 0.58f)
             drawRoundRect(VibraGradient, topLeft, barSize, radius, alpha = 1f)
         }
     }
