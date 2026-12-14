@@ -154,8 +154,8 @@ class PlaybackService : MediaSessionService() {
 
         incoming.volume = 1f
         incoming.setAudioAttributes(AudioAttributes.DEFAULT, true)
-        outgoing.pause()
         outgoing.removeListener(playerListener)
+        outgoing.pause()
         activePlayer = incoming
         standbyPlayer = outgoing
         activePlayer.addListener(playerListener)
