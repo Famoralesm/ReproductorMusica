@@ -41,14 +41,20 @@ fun VibraLibreBackground(modifier: Modifier = Modifier, content: @Composable Box
     Box(modifier) {
         Crossfade(
             targetState = images[imageIndex],
-            animationSpec = tween(durationMillis = 1400),
+            animationSpec = tween(durationMillis = 2800),
             label = "vibra-background-crossfade"
         ) { imageResource ->
             Image(
                 painter = painterResource(imageResource),
                 contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(theme.deep),
+                contentScale = if (imageResource == cl.felipemorales.reproductormusica.R.drawable.vibra_rio2) {
+                    ContentScale.Fit
+                } else {
+                    ContentScale.Crop
+                }
             )
         }
         Box(
