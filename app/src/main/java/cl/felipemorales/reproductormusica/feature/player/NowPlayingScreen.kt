@@ -258,7 +258,7 @@ fun NowPlayingScreen(controller: MediaController?, onBack: () -> Unit) {
                 }
             }
 
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                 Box {
                     Surface(
                         onClick = { selectedSpeed = speed; speedMenuExpanded = true },
@@ -291,7 +291,6 @@ fun NowPlayingScreen(controller: MediaController?, onBack: () -> Unit) {
                         ) { Text("Usar", fontWeight = FontWeight.Bold) }
                     }
                 }
-                Spacer(Modifier.size(10.dp))
                 GradientActionIcon(
                     contentDescription = if (visualizerEnabled) "Desactivar visualizador" else "Activar visualizador",
                     onClick = {
@@ -302,7 +301,6 @@ fun NowPlayingScreen(controller: MediaController?, onBack: () -> Unit) {
                     kind = GradientIconKind.EQUALIZER,
                     selected = visualizerEnabled
                 )
-                Spacer(Modifier.size(10.dp))
                 GradientActionIcon("Cola de reproducción (próximamente)", {}, GradientIconKind.QUEUE, enabled = false)
             }
             if (controller == null) CircularProgressIndicator(color = PlayerPrimary)
@@ -325,15 +323,15 @@ private fun NeonProgressSlider(
             val y = size.height / 2f
             val left = inset
             val right = size.width - inset
-            val pending = Brush.horizontalGradient(listOf(PlayerPrimary.copy(alpha = 0.24f), PlayerAccentViolet.copy(alpha = 0.24f)))
+            val pending = Brush.horizontalGradient(listOf(PlayerPrimary.copy(alpha = 0.58f), PlayerAccentViolet.copy(alpha = 0.58f)))
             val active = Brush.horizontalGradient(listOf(PlayerPrimary, PlayerAccentViolet))
-            drawLine(pending, androidx.compose.ui.geometry.Offset(left, y), androidx.compose.ui.geometry.Offset(right, y), 4.dp.toPx(), StrokeCap.Round)
+            drawLine(pending, androidx.compose.ui.geometry.Offset(left, y), androidx.compose.ui.geometry.Offset(right, y), 8.dp.toPx(), StrokeCap.Round)
             val x = left + (right - left) * fraction
             if (fraction > 0f) {
-                drawLine(active, androidx.compose.ui.geometry.Offset(left, y), androidx.compose.ui.geometry.Offset(x, y), 9.dp.toPx(), StrokeCap.Round, alpha = 0.25f)
-                drawLine(active, androidx.compose.ui.geometry.Offset(left, y), androidx.compose.ui.geometry.Offset(x, y), 3.5.dp.toPx(), StrokeCap.Round)
-                drawCircle(PlayerPrimary.copy(alpha = 0.25f), 8.dp.toPx(), androidx.compose.ui.geometry.Offset(x, y))
-                drawCircle(Color.White, 3.6.dp.toPx(), androidx.compose.ui.geometry.Offset(x, y))
+                drawLine(active, androidx.compose.ui.geometry.Offset(left, y), androidx.compose.ui.geometry.Offset(x, y), 18.dp.toPx(), StrokeCap.Round, alpha = 0.42f)
+                drawLine(active, androidx.compose.ui.geometry.Offset(left, y), androidx.compose.ui.geometry.Offset(x, y), 7.dp.toPx(), StrokeCap.Round)
+                drawCircle(PlayerPrimary.copy(alpha = 0.42f), 10.dp.toPx(), androidx.compose.ui.geometry.Offset(x, y))
+                drawCircle(Color.White, 4.dp.toPx(), androidx.compose.ui.geometry.Offset(x, y))
             }
         }
         Slider(
@@ -362,7 +360,11 @@ private fun VisualizerBars(values: List<Float>) {
         val width = ((size.width - gap * (count - 1)) / count).coerceAtLeast(1f)
         values.forEachIndexed { index, value ->
             val height = (size.height * value.coerceIn(0.04f, 1f)).coerceAtLeast(2.dp.toPx())
-            drawRoundRect(VibraGradient, androidx.compose.ui.geometry.Offset(index * (width + gap), (size.height - height) / 2f), androidx.compose.ui.geometry.Size(width, height), androidx.compose.ui.geometry.CornerRadius(width / 2f))
+            val topLeft = androidx.compose.ui.geometry.Offset(index * (width + gap), (size.height - height) / 2f)
+            val barSize = androidx.compose.ui.geometry.Size(width, height)
+            val radius = androidx.compose.ui.geometry.CornerRadius(width / 2f)
+            drawRoundRect(VibraGradient, topLeft, barSize, radius, alpha = 0.30f)
+            drawRoundRect(VibraGradient, topLeft, barSize, radius, alpha = 1f)
         }
     }
 }
