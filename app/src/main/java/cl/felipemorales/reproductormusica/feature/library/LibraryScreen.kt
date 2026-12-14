@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import cl.felipemorales.reproductormusica.ui.theme.PlayerBackground
 import cl.felipemorales.reproductormusica.ui.theme.PlayerBackgroundViolet
+import cl.felipemorales.reproductormusica.ui.theme.PlayerAccentViolet
 import cl.felipemorales.reproductormusica.ui.theme.PlayerOutline
 import cl.felipemorales.reproductormusica.ui.theme.PlayerPrimary
 import cl.felipemorales.reproductormusica.ui.theme.PlayerSurface
