@@ -1,31 +1,65 @@
 package cl.felipemorales.reproductormusica.ui
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
-import cl.felipemorales.reproductormusica.R
+import cl.felipemorales.reproductormusica.ui.theme.PlayerBackground
+import cl.felipemorales.reproductormusica.ui.theme.PlayerBackgroundViolet
+import cl.felipemorales.reproductormusica.ui.theme.VibraThemeState
+import kotlinx.coroutines.delay
 
 @Composable
 fun VibraLibreBackground(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
+    val theme = VibraThemeState.selectedTheme
+    val intervalSeconds = VibraThemeState.transitionSeconds
+    var imageIndex by remember(theme) { mutableIntStateOf(0) }
+    val images = theme.images
+
+    LaunchedEffect(theme, intervalSeconds) {
+        imageIndex = 0
+        while (images.size > 1) {
+            delay(intervalSeconds * 1000L)
+            imageIndex = (imageIndex + 1) % images.size
+        }
+    }
+
     Box(modifier) {
-        Image(
-            painter = painterResource(R.drawable.universo),
-            contentDescription = null,
-            modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Crop
-        )
+        Crossfade(
+            targetState = images[imageIndex],
+            animationSpec = tween(durationMillis = 1400),
+            label = "vibra-background-crossfade"
+        ) { imageResource ->
+            Image(
+                painter = painterResource(imageResource),
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop
+            )
+        }
         Box(
             Modifier.fillMaxSize().background(
                 Brush.verticalGradient(
-                    listOf(Color(0xB8030611), Color(0x5A160B35), Color(0x6A24124C), Color(0xB8030611))
+                    listOf(
+                        PlayerBackground.copy(alpha = 0.76f),
+                        PlayerBackgroundViolet.copy(alpha = 0.48f),
+                        Color(0x66030611),
+                        PlayerBackground.copy(alpha = 0.82f)
+                    )
                 )
             )
         )

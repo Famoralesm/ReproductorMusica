@@ -106,6 +106,9 @@ fun LibraryScreen(
     val playlistTracks by playlistTracksFlow.collectAsState(initial = emptyList())
     var hasPermission by remember { mutableStateOf(hasAudioPermission(context)) }
     var selectedSection by rememberSaveable { mutableStateOf(LibrarySection.SONGS) }
+    var selectedArtistName by rememberSaveable { mutableStateOf<String?>(null) }
+    var selectedArtistAlbum by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(selectedSection) { selectedArtistName = null; selectedArtistAlbum = null }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -259,9 +262,66 @@ fun LibraryScreen(
                         }
                     }
                     LibrarySection.ARTISTS -> {
-                        if (uiState.artists.isEmpty()) item { EmptyState("No encontramos artistas", "Los artistas aparecerán cuando los archivos tengan metadatos disponibles.") }
-                        else items(uiState.artists, key = { it.id }) { artist ->
-                            AudioRow(artist.name, "${artist.albumCount} álbumes · ${artist.songCount} canciones", null)
+                        val artistName = selectedArtistName
+                        val albumName = selectedArtistAlbum
+                        if (artistName == null) {
+                            if (uiState.artists.isEmpty()) item { EmptyState("No encontramos artistas", "Los artistas aparecerán cuando los archivos tengan metadatos disponibles.") }
+                            else items(uiState.artists, key = { it.id }) { artist ->
+                                AudioRow(
+                                    artist.name,
+                                    "${artist.albumCount} álbumes · ${artist.songCount} canciones",
+                                    null,
+                                    onClick = { selectedArtistName = artist.name }
+                                )
+                            }
+                        } else {
+                            val artistSongs = uiState.songs.filter { it.artist.equals(artistName, ignoreCase = true) }
+                            val albums = artistSongs.groupBy { it.album.ifBlank { "Sin álbum" } }.toList()
+                            item {
+                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    TextButton(onClick = {
+                                        if (albumName != null) selectedArtistAlbum = null
+                                        else selectedArtistName = null
+                                    }) {
+                                        Text(if (albumName != null) "← Álbumes de $artistName" else "← Todos los artistas", color = PlayerPrimary)
+                                    }
+                                    Text(
+                                        text = if (albumName == null) artistName else albumName,
+                                        color = PlayerTextPrimary,
+                                        style = MaterialTheme.typography.titleLarge,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        text = if (albumName == null) "${albums.size} álbumes · ${artistSongs.size} canciones" else "Canciones del álbum",
+                                        color = PlayerTextSecondary,
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                }
+                            }
+                            if (albumName == null) {
+                                items(albums, key = { it.first }) { (album, songs) ->
+                                    AudioRow(
+                                        album,
+                                        "${songs.size} canciones",
+                                        songs.firstOrNull()?.artworkUri,
+                                        onClick = { selectedArtistAlbum = album }
+                                    )
+                                }
+                            } else {
+                                val albumSongs = artistSongs.filter { (it.album.ifBlank { "Sin álbum" }) == albumName }
+                                items(albumSongs, key = { it.id }) { song ->
+                                    AudioRow(
+                                        song.title,
+                                        song.artist,
+                                        song.artworkUri,
+                                        song.durationMs.toTrackDuration(),
+                                        onClick = {
+                                            val index = albumSongs.indexOfFirst { it.id == song.id }
+                                            onPlayQueue(albumSongs, index)
+                                        }
+                                    )
+                                }
+                            }
                         }
                     }
                     LibrarySection.FOLDERS -> {

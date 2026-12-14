@@ -74,6 +74,7 @@ import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import kotlinx.coroutines.delay
 import cl.felipemorales.reproductormusica.ui.theme.*
+import cl.felipemorales.reproductormusica.ui.ThemeSettingsDialog
 import cl.felipemorales.reproductormusica.ui.VibraLibreBackground
 import cl.felipemorales.reproductormusica.ui.vibraMenuSurface
 import cl.felipemorales.reproductormusica.playback.PlaybackAudioSession
@@ -98,6 +99,7 @@ fun NowPlayingScreen(controller: MediaController?, onBack: () -> Unit) {
     var dragging by remember { mutableStateOf(false) }
     var speedMenuExpanded by remember { mutableStateOf(false) }
     var crossfadeMenuExpanded by remember { mutableStateOf(false) }
+    var showThemeSettings by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
     var crossfadeSeconds by remember { mutableStateOf(CrossfadePreferences.read(context)) }
@@ -186,7 +188,7 @@ fun NowPlayingScreen(controller: MediaController?, onBack: () -> Unit) {
 
     VibraLibreBackground(Modifier.fillMaxSize()) {
         Column(
-            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 22.dp, vertical = 12.dp),
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 22.dp, vertical = 22.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -195,7 +197,7 @@ fun NowPlayingScreen(controller: MediaController?, onBack: () -> Unit) {
                 Spacer(Modifier.weight(1f))
                 Text("REPRODUCIENDO", color = PlayerPrimary, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, letterSpacing = 2.dp.value.sp)
                 Spacer(Modifier.weight(1f))
-                Text("♫", color = PlayerSecondary, style = MaterialTheme.typography.titleLarge)
+                IconButton(onClick = { showThemeSettings = true }) { Text("◈", color = PlayerPrimary, style = MaterialTheme.typography.titleLarge) }
             }
 
             Surface(
@@ -409,6 +411,7 @@ fun NowPlayingScreen(controller: MediaController?, onBack: () -> Unit) {
             if (controller == null) CircularProgressIndicator(color = PlayerPrimary)
         }
     }
+    if (showThemeSettings) ThemeSettingsDialog(onDismiss = { showThemeSettings = false })
 }
 
 @Composable
