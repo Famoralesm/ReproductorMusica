@@ -1,9 +1,15 @@
 package cl.felipemorales.reproductormusica.feature.player
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
+import android.media.audiofx.Visualizer
+import android.os.Handler
+import android.os.Looper
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,15 +31,21 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,6 +55,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.core.content.ContextCompat
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.platform.LocalContext
@@ -55,12 +68,15 @@ import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import kotlinx.coroutines.delay
 import cl.felipemorales.reproductormusica.ui.theme.*
+import cl.felipemorales.reproductormusica.ui.VibraLibreBackground
+import cl.felipemorales.reproductormusica.playback.PlaybackAudioSession
+import kotlin.math.hypot
+
+private val VibraGradient
+    get() = Brush.linearGradient(listOf(PlayerPrimary, PlayerAccentViolet))
 
 @Composable
-fun NowPlayingScreen(
-    controller: MediaController?,
-    onBack: () -> Unit
-) {
+fun NowPlayingScreen(controller: MediaController?, onBack: () -> Unit) {
     var position by remember { mutableFloatStateOf(0f) }
     var duration by remember { mutableFloatStateOf(0f) }
     var isPlaying by remember { mutableStateOf(false) }
@@ -73,6 +89,18 @@ fun NowPlayingScreen(
     var shuffle by remember { mutableStateOf(false) }
     var dragging by remember { mutableStateOf(false) }
     var speedMenuExpanded by remember { mutableStateOf(false) }
+
+    val context = LocalContext.current
+    val audioSessionId by PlaybackAudioSession.audioSessionId.collectAsState()
+    var visualizerEnabled by rememberSaveable { mutableStateOf(false) }
+    var hasRecordPermission by remember {
+        mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
+    }
+    var visualizerBars by remember { mutableStateOf(List(32) { 0.04f }) }
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        hasRecordPermission = granted
+        visualizerEnabled = granted
+    }
 
     LaunchedEffect(controller) {
         while (true) {
@@ -94,243 +122,301 @@ fun NowPlayingScreen(
         }
     }
 
-    val context = LocalContext.current
     val artwork by produceState<android.graphics.Bitmap?>(null, artworkUri) {
         value = artworkUri?.let { uri ->
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                runCatching {
-                    context.contentResolver.openInputStream(uri)?.use { stream ->
-                        BitmapFactory.decodeStream(stream)
-                    }
-                }.getOrNull()
+                runCatching { context.contentResolver.openInputStream(uri)?.use(BitmapFactory::decodeStream) }.getOrNull()
             }
         }
     }
 
-    Column(
-        modifier = Modifier.fillMaxSize()
-            .background(Brush.verticalGradient(listOf(PlayerBackground, PlayerBackgroundBlue, PlayerBackgroundViolet, PlayerBackground)))
-            .drawBehind {
-                val stars = listOf(
-                    0.08f to 0.12f, 0.22f to 0.20f, 0.83f to 0.10f, 0.91f to 0.28f,
-                    0.13f to 0.43f, 0.76f to 0.39f, 0.94f to 0.56f, 0.06f to 0.68f,
-                    0.29f to 0.79f, 0.68f to 0.73f, 0.87f to 0.88f, 0.43f to 0.94f
-                )
-                stars.forEachIndexed { index, point ->
-                    drawCircle(
-                        color = if (index % 3 == 0) Color(0xFFC9B8FF).copy(alpha = 0.62f) else Color.White.copy(alpha = 0.42f),
-                        radius = if (index % 4 == 0) 1.8.dp.toPx() else 1.dp.toPx(),
-                        center = androidx.compose.ui.geometry.Offset(size.width * point.first, size.height * point.second)
-                    )
-                }
-            }
-            .padding(horizontal = 22.dp, vertical = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Text("⌄", color = PlayerTextPrimary, style = MaterialTheme.typography.headlineMedium) }
-            Spacer(Modifier.weight(1f))
-            Text("REPRODUCIENDO", color = PlayerPrimary, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, letterSpacing = 2.dp.value.sp)
-            Spacer(Modifier.weight(1f))
-            Text("♫", color = PlayerSecondary, style = MaterialTheme.typography.titleLarge)
-        }
-
-        Surface(
-            modifier = Modifier.fillMaxWidth().weight(1f, fill = false).padding(horizontal = 12.dp),
-            shape = RoundedCornerShape(28.dp),
-            color = PlayerSurfaceElevated
-        ) {
-            Box(Modifier.fillMaxWidth().height(270.dp), contentAlignment = Alignment.Center) {
-                if (artwork != null) {
-                    Image(artwork!!.asImageBitmap(), contentDescription = "Carátula de $title", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                } else {
-                    Text("♫", color = PlayerPrimary, style = MaterialTheme.typography.displayLarge)
-                }
-            }
-        }
-
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(title, color = PlayerTextPrimary, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(artist, color = PlayerTextSecondary, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-
-        Slider(
-            value = if (duration > 0f) position.coerceIn(0f, duration) else 0f,
-            onValueChange = { dragging = true; position = it },
-            onValueChangeFinished = {
-                if (controller != null) controller.seekTo(position.toLong())
-                dragging = false
-            },
-            valueRange = 0f..(duration.coerceAtLeast(1f)),
-            enabled = controller != null && duration > 0f
-        )
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(formatTime(position.toLong()), color = PlayerTextSecondary, style = MaterialTheme.typography.labelSmall)
-            Text(formatTime(duration.toLong()), color = PlayerTextSecondary, style = MaterialTheme.typography.labelSmall)
-        }
-
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { controller?.shuffleModeEnabled = !shuffle }) {
-                Surface(
-                    shape = CircleShape,
-                    color = if (shuffle) PlayerPrimary.copy(alpha = 0.20f) else Color.Transparent
-                ) {
-                    Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) {
-                        Text("⇄", color = if (shuffle) PlayerPrimary else PlayerTextSecondary, style = MaterialTheme.typography.titleMedium)
-                    }
-                }
-            }
-            IconButton(onClick = { controller?.seekToPrevious() }) { Text("|◀", color = PlayerTextPrimary, style = MaterialTheme.typography.headlineSmall) }
-            Box(
-                modifier = Modifier.size(68.dp).clickable {
-                    if (controller?.isPlaying == true) controller.pause() else controller?.play()
-                },
-                contentAlignment = Alignment.Center
-            ) {
-                Canvas(Modifier.fillMaxSize()) {
-                    drawCircle(
-                        brush = Brush.linearGradient(listOf(PlayerPrimary, PlayerAccentViolet)),
-                        style = Stroke(width = 2.5.dp.toPx())
-                    )
-                }
-                Canvas(Modifier.size(27.dp)) {
-                    if (isPlaying) {
-                        val barWidth = size.width * 0.22f
-                        val barHeight = size.height * 0.68f
-                        drawRoundRect(
-                            color = Color.White,
-                            topLeft = androidx.compose.ui.geometry.Offset(size.width * 0.22f, size.height * 0.16f),
-                            size = androidx.compose.ui.geometry.Size(barWidth, barHeight),
-                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(2.dp.toPx())
-                        )
-                        drawRoundRect(
-                            color = Color.White,
-                            topLeft = androidx.compose.ui.geometry.Offset(size.width * 0.56f, size.height * 0.16f),
-                            size = androidx.compose.ui.geometry.Size(barWidth, barHeight),
-                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(2.dp.toPx())
-                        )
-                    } else {
-                        val triangle = Path().apply {
-                            moveTo(size.width * 0.29f, size.height * 0.14f)
-                            lineTo(size.width * 0.29f, size.height * 0.86f)
-                            lineTo(size.width * 0.86f, size.height * 0.50f)
-                            close()
+    DisposableEffect(visualizerEnabled, hasRecordPermission, audioSessionId) {
+        var visualizer: Visualizer? = null
+        if (visualizerEnabled && hasRecordPermission && audioSessionId > 0) {
+            visualizer = runCatching {
+                Visualizer(audioSessionId).apply {
+                    captureSize = Visualizer.getCaptureSizeRange()[1]
+                    setDataCaptureListener(object : Visualizer.OnDataCaptureListener {
+                        override fun onWaveFormDataCapture(visualizer: Visualizer?, waveform: ByteArray?, samplingRate: Int) = Unit
+                        override fun onFftDataCapture(visualizer: Visualizer?, fft: ByteArray?, samplingRate: Int) {
+                            val data = fft ?: return
+                            val count = 32
+                            val available = (data.size - 2).coerceAtLeast(2)
+                            val bars = List(count) { band ->
+                                val startIndex = 2 + (band * band / (count * count.toFloat()) * available).toInt()
+                                val endIndex = (2 + ((band + 1) * (band + 1) / (count * count.toFloat()) * available).toInt()).coerceAtMost(data.size - 1)
+                                var peak = 0f
+                                var index = startIndex
+                                while (index < endIndex) {
+                                    val real = data[index].toInt()
+                                    val imaginary = if (index + 1 < data.size) data[index + 1].toInt() else 0
+                                    peak = maxOf(peak, hypot(real.toFloat(), imaginary.toFloat()))
+                                    index += 2
+                                }
+                                (peak / 110f).coerceIn(0.035f, 1f)
+                            }
+                            Handler(Looper.getMainLooper()).post { visualizerBars = bars }
                         }
-                        drawPath(triangle, Color.White)
+                    }, (Visualizer.getMaxCaptureRate() / 2).coerceAtLeast(1), false, true)
+                    enabled = true
+                }
+            }.getOrNull()
+            if (visualizer == null) visualizerEnabled = false
+        }
+        onDispose {
+            visualizer?.let {
+                runCatching { it.enabled = false }
+                runCatching { it.release() }
+            }
+        }
+    }
+
+    VibraLibreBackground(Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 22.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onBack) { Text("⌄", color = PlayerTextPrimary, style = MaterialTheme.typography.headlineMedium) }
+                Spacer(Modifier.weight(1f))
+                Text("REPRODUCIENDO", color = PlayerPrimary, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, letterSpacing = 2.dp.value.sp)
+                Spacer(Modifier.weight(1f))
+                Text("♫", color = PlayerSecondary, style = MaterialTheme.typography.titleLarge)
+            }
+
+            Surface(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                shape = RoundedCornerShape(28.dp),
+                color = PlayerSurfaceElevated.copy(alpha = 0.58f)
+            ) {
+                Box(Modifier.fillMaxWidth().height(238.dp), contentAlignment = Alignment.Center) {
+                    if (artwork != null) Image(artwork!!.asImageBitmap(), "Carátula de $title", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                    else Text("♫", color = PlayerPrimary, style = MaterialTheme.typography.displayLarge)
+                }
+            }
+
+            if (visualizerEnabled) VisualizerBars(visualizerBars)
+
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(title, color = PlayerTextPrimary, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(artist, color = PlayerTextSecondary, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+
+            NeonProgressSlider(
+                value = if (duration > 0f) position.coerceIn(0f, duration) else 0f,
+                duration = duration,
+                onValueChange = { dragging = true; position = it },
+                onValueChangeFinished = { if (controller != null) controller.seekTo(position.toLong()); dragging = false },
+                enabled = controller != null && duration > 0f
+            )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(formatTime(position.toLong()), color = PlayerTextSecondary, style = MaterialTheme.typography.labelSmall)
+                Text(formatTime(duration.toLong()), color = PlayerTextSecondary, style = MaterialTheme.typography.labelSmall)
+            }
+
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                IconButton(modifier = Modifier.size(48.dp), onClick = { controller?.shuffleModeEnabled = !shuffle }) {
+                    Surface(modifier = Modifier.size(36.dp), shape = CircleShape, color = if (shuffle) PlayerPrimary.copy(alpha = 0.20f) else Color.Transparent) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Text("⇄", color = if (shuffle) PlayerPrimary else PlayerTextSecondary, style = MaterialTheme.typography.titleMedium)
+                        }
                     }
                 }
-            }
-            IconButton(onClick = { controller?.seekToNext() }) { Text("▶|", color = PlayerTextPrimary, style = MaterialTheme.typography.headlineSmall) }
-            IconButton(onClick = {
-                val next = when (repeatMode) {
-                    Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
-                    Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
-                    else -> Player.REPEAT_MODE_OFF
+                IconButton(onClick = { controller?.seekToPrevious() }) { Text("|◀", color = PlayerTextPrimary, style = MaterialTheme.typography.headlineSmall) }
+                Box(Modifier.size(68.dp).clickable { if (controller?.isPlaying == true) controller.pause() else controller?.play() }, contentAlignment = Alignment.Center) {
+                    Canvas(Modifier.fillMaxSize()) { drawCircle(VibraGradient, style = Stroke(width = 2.5.dp.toPx())) }
+                    Canvas(Modifier.size(27.dp)) {
+                        if (isPlaying) {
+                            val w = size.width * 0.22f
+                            val h = size.height * 0.68f
+                            drawRoundRect(Color.White, androidx.compose.ui.geometry.Offset(size.width * 0.22f, size.height * 0.16f), androidx.compose.ui.geometry.Size(w, h), androidx.compose.ui.geometry.CornerRadius(2.dp.toPx()))
+                            drawRoundRect(Color.White, androidx.compose.ui.geometry.Offset(size.width * 0.56f, size.height * 0.16f), androidx.compose.ui.geometry.Size(w, h), androidx.compose.ui.geometry.CornerRadius(2.dp.toPx()))
+                        } else {
+                            val triangle = Path().apply {
+                                moveTo(size.width * 0.29f, size.height * 0.14f)
+                                lineTo(size.width * 0.29f, size.height * 0.86f)
+                                lineTo(size.width * 0.86f, size.height * 0.50f)
+                                close()
+                            }
+                            drawPath(triangle, Color.White)
+                        }
+                    }
                 }
-                controller?.repeatMode = next
-            }) {
-                Text(when (repeatMode) { Player.REPEAT_MODE_ONE -> "↻¹"; Player.REPEAT_MODE_ALL -> "↻"; else -> "↻" },
-                    color = if (repeatMode == Player.REPEAT_MODE_OFF) PlayerTextSecondary else PlayerPrimary)
+                IconButton(onClick = { controller?.seekToNext() }) { Text("▶|", color = PlayerTextPrimary, style = MaterialTheme.typography.headlineSmall) }
+                IconButton(onClick = {
+                    val next = when (repeatMode) {
+                        Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
+                        Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
+                        else -> Player.REPEAT_MODE_OFF
+                    }
+                    controller?.repeatMode = next
+                }) {
+                    Text(if (repeatMode == Player.REPEAT_MODE_ONE) "↻¹" else "↻", color = if (repeatMode == Player.REPEAT_MODE_OFF) PlayerTextSecondary else PlayerPrimary)
+                }
             }
-        }
 
-        Box {
-            Surface(
-                onClick = { selectedSpeed = speed; speedMenuExpanded = true },
-                enabled = controller != null,
-                shape = CircleShape,
-                color = Color.Transparent,
-                border = androidx.compose.foundation.BorderStroke(1.dp, PlayerTextSecondary.copy(alpha = 0.22f))
-            ) {
-                Column(
-                    modifier = Modifier.size(54.dp).padding(vertical = 6.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(1.dp)
-                ) {
-                    SpeedometerIcon(Modifier.size(width = 31.dp, height = 19.dp))
-                    Text(
-                        formatSpeed(speed),
-                        color = PlayerTextSecondary.copy(alpha = 0.78f),
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-            }
-            DropdownMenu(
-                expanded = speedMenuExpanded,
-                onDismissRequest = { speedMenuExpanded = false }
-            ) {
-                Text(
-                    "VELOCIDAD DE REPRODUCCIÓN",
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                    color = PlayerTextSecondary,
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold
-                )
-                listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f).forEach { rate ->
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                text = if (rate == 1f) "Normal · 1.0×" else formatSpeed(rate),
-                                color = if (selectedSpeed == rate) PlayerPrimary else PlayerTextPrimary
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                Box {
+                    Surface(
+                        onClick = { selectedSpeed = speed; speedMenuExpanded = true },
+                        enabled = controller != null,
+                        modifier = Modifier.size(44.dp),
+                        shape = CircleShape,
+                        color = Color.Transparent,
+                        border = androidx.compose.foundation.BorderStroke(1.5.dp, VibraGradient)
+                    ) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                                SpeedometerIcon(Modifier.size(27.dp, 18.dp))
+                                Text(formatSpeed(speed), color = PlayerTextSecondary, style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp), fontWeight = FontWeight.Medium)
+                            }
+                        }
+                    }
+                    DropdownMenu(expanded = speedMenuExpanded, onDismissRequest = { speedMenuExpanded = false }) {
+                        Text("VELOCIDAD DE REPRODUCCIÓN", Modifier.padding(horizontal = 16.dp, vertical = 8.dp), color = PlayerTextSecondary, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                        listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f).forEach { rate ->
+                            DropdownMenuItem(
+                                text = { Text(if (rate == 1f) "Normal · 1.0×" else formatSpeed(rate), color = if (selectedSpeed == rate) PlayerPrimary else PlayerTextPrimary) },
+                                onClick = { selectedSpeed = rate }
                             )
-                        },
-                        onClick = { selectedSpeed = rate }
-                    )
+                        }
+                        Button(
+                            onClick = { controller?.setPlaybackSpeed(selectedSpeed); speedMenuExpanded = false },
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                            enabled = controller != null,
+                            colors = ButtonDefaults.buttonColors(containerColor = PlayerPrimary, contentColor = PlayerBackground)
+                        ) { Text("Usar", fontWeight = FontWeight.Bold) }
+                    }
                 }
-                Button(
+                Spacer(Modifier.size(10.dp))
+                GradientActionIcon(
+                    contentDescription = if (visualizerEnabled) "Desactivar visualizador" else "Activar visualizador",
                     onClick = {
-                        controller?.setPlaybackSpeed(selectedSpeed)
-                        speedMenuExpanded = false
+                        if (visualizerEnabled) visualizerEnabled = false
+                        else if (hasRecordPermission) visualizerEnabled = true
+                        else permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
                     },
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
-                    enabled = controller != null,
-                    colors = ButtonDefaults.buttonColors(containerColor = PlayerPrimary, contentColor = PlayerBackground)
-                ) {
-                    Text("Usar", fontWeight = FontWeight.Bold)
-                }
+                    kind = GradientIconKind.EQUALIZER,
+                    selected = visualizerEnabled
+                )
+                Spacer(Modifier.size(10.dp))
+                GradientActionIcon("Cola de reproducción (próximamente)", {}, GradientIconKind.QUEUE, enabled = false)
             }
-        }
-
-        if (controller == null) {
-            CircularProgressIndicator(color = PlayerPrimary)
+            if (controller == null) CircularProgressIndicator(color = PlayerPrimary)
         }
     }
 }
 
 @Composable
+private fun NeonProgressSlider(
+    value: Float,
+    duration: Float,
+    onValueChange: (Float) -> Unit,
+    onValueChangeFinished: () -> Unit,
+    enabled: Boolean
+) {
+    val fraction = if (duration > 0f) (value / duration).coerceIn(0f, 1f) else 0f
+    Box(Modifier.fillMaxWidth().height(30.dp), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxWidth().height(22.dp)) {
+            val inset = 10.dp.toPx()
+            val y = size.height / 2f
+            val left = inset
+            val right = size.width - inset
+            val pending = Brush.horizontalGradient(listOf(PlayerPrimary.copy(alpha = 0.24f), PlayerAccentViolet.copy(alpha = 0.24f)))
+            val active = Brush.horizontalGradient(listOf(PlayerPrimary, PlayerAccentViolet))
+            drawLine(pending, androidx.compose.ui.geometry.Offset(left, y), androidx.compose.ui.geometry.Offset(right, y), 4.dp.toPx(), StrokeCap.Round)
+            val x = left + (right - left) * fraction
+            if (fraction > 0f) {
+                drawLine(active, androidx.compose.ui.geometry.Offset(left, y), androidx.compose.ui.geometry.Offset(x, y), 9.dp.toPx(), StrokeCap.Round, alpha = 0.25f)
+                drawLine(active, androidx.compose.ui.geometry.Offset(left, y), androidx.compose.ui.geometry.Offset(x, y), 3.5.dp.toPx(), StrokeCap.Round)
+                drawCircle(PlayerPrimary.copy(alpha = 0.25f), 8.dp.toPx(), androidx.compose.ui.geometry.Offset(x, y))
+                drawCircle(Color.White, 3.6.dp.toPx(), androidx.compose.ui.geometry.Offset(x, y))
+            }
+        }
+        Slider(
+            value = value.coerceIn(0f, duration.coerceAtLeast(1f)),
+            onValueChange = onValueChange,
+            onValueChangeFinished = onValueChangeFinished,
+            valueRange = 0f..duration.coerceAtLeast(1f),
+            enabled = enabled,
+            modifier = Modifier.fillMaxWidth(),
+            colors = SliderDefaults.colors(
+                thumbColor = Color.Transparent,
+                activeTrackColor = Color.Transparent,
+                inactiveTrackColor = Color.Transparent,
+                activeTickColor = Color.Transparent,
+                inactiveTickColor = Color.Transparent
+            )
+        )
+    }
+}
+
+@Composable
+private fun VisualizerBars(values: List<Float>) {
+    Canvas(Modifier.fillMaxWidth().height(46.dp).padding(horizontal = 8.dp)) {
+        val count = values.size.coerceAtLeast(1)
+        val gap = 3.dp.toPx()
+        val width = ((size.width - gap * (count - 1)) / count).coerceAtLeast(1f)
+        values.forEachIndexed { index, value ->
+            val height = (size.height * value.coerceIn(0.04f, 1f)).coerceAtLeast(2.dp.toPx())
+            drawRoundRect(VibraGradient, androidx.compose.ui.geometry.Offset(index * (width + gap), (size.height - height) / 2f), androidx.compose.ui.geometry.Size(width, height), androidx.compose.ui.geometry.CornerRadius(width / 2f))
+        }
+    }
+}
+
+private enum class GradientIconKind { EQUALIZER, QUEUE }
+
+@Composable
+private fun GradientActionIcon(
+    contentDescription: String,
+    onClick: () -> Unit,
+    kind: GradientIconKind,
+    enabled: Boolean = true,
+    selected: Boolean = false
+) {
+    Box(
+        Modifier.size(44.dp).border(androidx.compose.foundation.BorderStroke(1.5.dp, VibraGradient), CircleShape)
+            .clickable(enabled = enabled, onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(Modifier.size(22.dp)) {
+            val alpha = if (enabled) 1f else 0.42f
+            if (kind == GradientIconKind.EQUALIZER) {
+                val heights = if (selected) listOf(0.82f, 0.48f, 0.70f, 0.56f) else listOf(0.48f, 0.82f, 0.56f, 0.70f)
+                heights.forEachIndexed { index, fraction ->
+                    val h = size.height * fraction
+                    drawRoundRect(VibraGradient, androidx.compose.ui.geometry.Offset(size.width * (0.10f + index * 0.24f), (size.height - h) / 2f), androidx.compose.ui.geometry.Size(size.width * 0.17f, h), androidx.compose.ui.geometry.CornerRadius(3.dp.toPx()), alpha = alpha)
+                }
+            } else {
+                for (index in 0..2) {
+                    val y = size.height * (0.24f + index * 0.27f)
+                    drawLine(VibraGradient, androidx.compose.ui.geometry.Offset(size.width * 0.28f, y), androidx.compose.ui.geometry.Offset(size.width * 0.88f, y), 2.dp.toPx(), StrokeCap.Round, alpha = alpha)
+                    drawCircle(PlayerPrimary.copy(alpha = alpha), 1.6.dp.toPx(), androidx.compose.ui.geometry.Offset(size.width * 0.12f, y))
+                }
+            }
+        }
+    }
+}
+
+
+@Composable
 private fun SpeedometerIcon(modifier: Modifier = Modifier) {
     Canvas(modifier) {
-        val stroke = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round)
-        drawArc(
-            color = PlayerPrimary,
-            startAngle = 180f,
-            sweepAngle = 180f,
-            useCenter = false,
-            style = stroke
-        )
-        val center = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height * 0.88f)
-        val radius = size.width * 0.29f
-        val angle = Math.toRadians(225.0)
-        drawLine(
-            color = PlayerSecondary,
-            start = center,
-            end = androidx.compose.ui.geometry.Offset(
-                center.x + kotlin.math.cos(angle).toFloat() * radius,
-                center.y + kotlin.math.sin(angle).toFloat() * radius
-            ),
-            strokeWidth = 1.8.dp.toPx(),
-            cap = StrokeCap.Round
-        )
-        drawCircle(color = PlayerSecondary, radius = 1.8.dp.toPx(), center = center)
+        drawArc(VibraGradient, 180f, 180f, false, style = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round))
+        val center = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height * 0.90f)
+        val angle = Math.toRadians(245.0)
+        val radius = size.width * 0.39f
+        val tip = androidx.compose.ui.geometry.Offset(center.x + kotlin.math.cos(angle).toFloat() * radius, center.y + kotlin.math.sin(angle).toFloat() * radius)
+        drawLine(VibraGradient, center, tip, 2.dp.toPx(), StrokeCap.Round)
+        drawCircle(PlayerPrimary, 1.8.dp.toPx(), center)
     }
 }
 
 private fun formatSpeed(speed: Float): String = when (speed) {
     1f -> "1.0×"
     2f -> "2.0×"
-    else -> String.format(java.util.Locale.US, "%s×", speed)
+    else -> String.format(java.util.Locale.US, "%.2f×", speed)
 }
 
 private fun formatTime(milliseconds: Long): String {

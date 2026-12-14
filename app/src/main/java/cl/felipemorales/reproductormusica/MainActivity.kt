@@ -190,54 +190,27 @@ private fun SonoraRoot(
 }
 
 @Composable
-private fun HomeScreen(
-    modifier: Modifier = Modifier,
-    onOpenLibrary: () -> Unit
-) {
-    Column(
-        modifier = modifier.fillMaxSize()
-            .background(Brush.verticalGradient(listOf(PlayerBackground, PlayerBackgroundBlue, PlayerBackgroundViolet, PlayerBackground)))
-            .drawBehind {
-                val stars = listOf(
-                    0.07f to 0.09f, 0.19f to 0.17f, 0.36f to 0.10f, 0.78f to 0.08f,
-                    0.91f to 0.18f, 0.84f to 0.31f, 0.12f to 0.37f, 0.29f to 0.45f,
-                    0.72f to 0.43f, 0.95f to 0.55f, 0.06f to 0.65f, 0.45f to 0.60f,
-                    0.81f to 0.72f, 0.23f to 0.84f, 0.58f to 0.91f
-                )
-                stars.forEachIndexed { index, point ->
-                    drawCircle(
-                        color = if (index % 3 == 0) Color(0xFFD6C7FF).copy(alpha = 0.65f) else Color.White.copy(alpha = 0.38f),
-                        radius = if (index % 4 == 0) 1.8.dp.toPx() else 1.dp.toPx(),
-                        center = androidx.compose.ui.geometry.Offset(size.width * point.first, size.height * point.second)
-                    )
-                }
-            }
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
-            .padding(horizontal = 24.dp, vertical = 22.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
-    ) {
-        Text("VIBRALIBRE", color = PlayerPrimary, fontWeight = FontWeight.Bold)
-        Text("Tu música.\nA tu manera.", color = PlayerTextPrimary, style = androidx.compose.material3.MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
-        Text(
-            "Tu música, libre y a tu manera. Sin anuncios, sin cuentas y sin depender de internet.",
-            color = PlayerTextSecondary,
-            style = androidx.compose.material3.MaterialTheme.typography.bodyLarge
-        )
-        Spacer(Modifier.weight(1f))
+private fun HomeScreen(modifier: Modifier = Modifier, onOpenLibrary: () -> Unit) {
+    VibraLibreBackground(modifier.fillMaxSize()) {
         Column(
-            modifier = Modifier.fillMaxWidth()
-                .background(PlayerSurface.copy(alpha = 0.48f), RoundedCornerShape(24.dp))
-                .padding(22.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier = Modifier.fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                .padding(horizontal = 24.dp, vertical = 22.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-            Text("Tu biblioteca musical", color = PlayerTextPrimary, style = androidx.compose.material3.MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-            Text("Explora canciones, álbumes, artistas, carpetas y géneros guardados en tu dispositivo.", color = PlayerTextSecondary)
-            Button(
-                onClick = onOpenLibrary,
-                colors = ButtonDefaults.buttonColors(containerColor = PlayerPrimary, contentColor = PlayerBackground),
-                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp)
+            Text("VIBRALIBRE", color = PlayerPrimary, fontWeight = FontWeight.Bold)
+            Text("Tu música.\\nA tu manera.", color = PlayerTextPrimary, style = androidx.compose.material3.MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+            Text("Tu música, libre y a tu manera. Sin anuncios, sin cuentas y sin depender de internet.", color = PlayerTextSecondary, style = androidx.compose.material3.MaterialTheme.typography.bodyLarge)
+            Spacer(Modifier.weight(1f))
+            Column(
+                modifier = Modifier.fillMaxWidth().background(PlayerSurface.copy(alpha = 0.38f), RoundedCornerShape(24.dp)).padding(22.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text("Abrir biblioteca", fontWeight = FontWeight.Bold)
+                Text("Tu biblioteca musical", color = PlayerTextPrimary, style = androidx.compose.material3.MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                Text("Explora canciones, álbumes, artistas, carpetas y géneros guardados en tu dispositivo.", color = PlayerTextSecondary)
+                Button(onClick = onOpenLibrary, colors = ButtonDefaults.buttonColors(containerColor = PlayerPrimary, contentColor = PlayerBackground), contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp)) {
+                    Text("Abrir biblioteca", fontWeight = FontWeight.Bold)
+                }
             }
         }
     }
