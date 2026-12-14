@@ -32,6 +32,7 @@ class PlaybackService : MediaSessionService() {
     private var activeAudioSessionId = 0
     private var standbyAudioSessionId = 0
     private var crossfadeInProgress = false
+    private var tickerScheduled = false
     private var outgoingMediaIndex = Player.INDEX_UNSET
     private lateinit var playbackPreferences: android.content.SharedPreferences
 
@@ -45,6 +46,7 @@ class PlaybackService : MediaSessionService() {
 
     private val crossfadeTicker = object : Runnable {
         override fun run() {
+            tickerScheduled = false
             if (!activePlayer.isPlaying) {
                 if (crossfadeInProgress) standbyPlayer.pause()
                 return
@@ -59,6 +61,7 @@ class PlaybackService : MediaSessionService() {
                 standbyPlayer.volume = fraction
                 if (fraction >= 1f) finishCrossfade()
             }
+            tickerScheduled = true
             mainHandler.postDelayed(this, TICK_INTERVAL_MS)
         }
     }
@@ -68,7 +71,12 @@ class PlaybackService : MediaSessionService() {
             if (crossfadeInProgress) {
                 if (isPlaying) standbyPlayer.play() else standbyPlayer.pause()
             }
-            if (isPlaying) scheduleCrossfadeTicker() else mainHandler.removeCallbacks(crossfadeTicker)
+            if (isPlaying) {
+                scheduleCrossfadeTicker()
+            } else {
+                mainHandler.removeCallbacks(crossfadeTicker)
+                tickerScheduled = false
+            }
         }
 
         override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) {
@@ -106,7 +114,8 @@ class PlaybackService : MediaSessionService() {
     }
 
     private fun scheduleCrossfadeTicker() {
-        if (activePlayer.isPlaying && !mainHandler.hasCallbacks(crossfadeTicker)) {
+        if (activePlayer.isPlaying && !tickerScheduled) {
+            tickerScheduled = true
             mainHandler.post(crossfadeTicker)
         }
     }
@@ -202,6 +211,7 @@ class PlaybackService : MediaSessionService() {
 
     override fun onDestroy() {
         mainHandler.removeCallbacksAndMessages(null)
+        tickerScheduled = false
         playbackPreferences.unregisterOnSharedPreferenceChangeListener(preferencesListener)
         mediaSession?.release()
         mediaSession = null
