@@ -746,7 +746,9 @@ private fun PlaybackQueueDialog(
 ) {
     var queueRevision by remember { mutableIntStateOf(0) }
     // La revisión local fuerza la lectura de la cola actual tras reordenar o quitar elementos.
-    val queue = remember(controller, queueRevision) { controller.mediaItems }
+    val queue = remember(controller, queueRevision) {
+        List(controller.mediaItemCount) { index -> controller.getMediaItemAt(index) }
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
