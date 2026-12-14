@@ -199,8 +199,14 @@ fun LibraryScreen(
                         Button(
                             onClick = { selectedSection = section },
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = if (selected) PlayerSurfaceElevated else PlayerSurface,
+                                containerColor = if (selected) PlayerSurfaceElevated.copy(alpha = 0.92f) else PlayerSurface.copy(alpha = 0.72f),
                                 contentColor = if (selected) PlayerPrimary else PlayerTextSecondary
+                            ),
+                            border = androidx.compose.foundation.BorderStroke(
+                                if (selected) 1.6.dp else 1.dp,
+                                Brush.linearGradient(
+                                    listOf(PlayerPrimary.copy(alpha = if (selected) 1f else 0.72f), PlayerBackgroundViolet, PlayerAccentViolet, PlayerPrimary.copy(alpha = if (selected) 1f else 0.72f))
+                                )
                             ),
                             contentPadding = PaddingValues(horizontal = 13.dp, vertical = 9.dp)
                         ) {
@@ -561,7 +567,31 @@ private fun AlbumArtwork(uri: android.net.Uri?, fallbackSymbol: String) {
             )
         } else {
             Box(contentAlignment = Alignment.Center) {
-                Text(fallbackSymbol, color = PlayerPrimary, style = MaterialTheme.typography.headlineSmall)
+                if (fallbackSymbol == "▰") {
+                    androidx.compose.foundation.Canvas(Modifier.size(31.dp)) {
+                        val folder = androidx.compose.ui.graphics.Path().apply {
+                            moveTo(size.width * 0.08f, size.height * 0.28f)
+                            lineTo(size.width * 0.40f, size.height * 0.28f)
+                            lineTo(size.width * 0.52f, size.height * 0.42f)
+                            lineTo(size.width * 0.92f, size.height * 0.42f)
+                            quadraticTo(size.width * 0.98f, size.height * 0.42f, size.width * 0.96f, size.height * 0.52f)
+                            lineTo(size.width * 0.88f, size.height * 0.84f)
+                            quadraticTo(size.width * 0.87f, size.height * 0.92f, size.width * 0.78f, size.height * 0.92f)
+                            lineTo(size.width * 0.13f, size.height * 0.92f)
+                            quadraticTo(size.width * 0.04f, size.height * 0.92f, size.width * 0.05f, size.height * 0.82f)
+                            close()
+                        }
+                        drawPath(folder, Brush.linearGradient(listOf(PlayerPrimary, PlayerAccentViolet)))
+                        drawRoundRect(
+                            Brush.linearGradient(listOf(PlayerPrimary, PlayerAccentViolet)),
+                            topLeft = androidx.compose.ui.geometry.Offset(size.width * 0.08f, size.height * 0.18f),
+                            size = androidx.compose.ui.geometry.Size(size.width * 0.38f, size.height * 0.20f),
+                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(3.dp.toPx())
+                        )
+                    }
+                } else {
+                    Text(fallbackSymbol, color = PlayerPrimary, style = MaterialTheme.typography.headlineSmall)
+                }
             }
         }
     }
