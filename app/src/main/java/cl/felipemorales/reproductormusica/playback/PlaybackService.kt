@@ -4,6 +4,7 @@ import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
 import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
@@ -34,10 +35,10 @@ class PlaybackService : MediaSessionService() {
     private var crossfadeInProgress = false
     private var crossfadePrepared = false
     private var crossfadeReady = false
-    private var preparedMediaIndex = Player.INDEX_UNSET
+    private var preparedMediaIndex = C.INDEX_UNSET
     private var preparedQueue: List<androidx.media3.common.MediaItem> = emptyList()
     private var tickerScheduled = false
-    private var outgoingMediaIndex = Player.INDEX_UNSET
+    private var outgoingMediaIndex = C.INDEX_UNSET
     private lateinit var playbackPreferences: android.content.SharedPreferences
 
     private val preferencesListener =
@@ -175,12 +176,12 @@ class PlaybackService : MediaSessionService() {
         val duration = activePlayer.duration
         if (duration <= 0L || duration == androidx.media3.common.C.TIME_UNSET) return
         val nextIndex = activePlayer.nextMediaItemIndex
-        if (nextIndex == Player.INDEX_UNSET || nextIndex == activePlayer.currentMediaItemIndex) {
+        if (nextIndex == C.INDEX_UNSET || nextIndex == activePlayer.currentMediaItemIndex) {
             if (crossfadePrepared) cancelCrossfade()
             return
         }
 
-        if (crossfadePrepared && (preparedMediaIndex != nextIndex || preparedQueue != activePlayer.mediaItems)) cancelCrossfade()
+        if (crossfadePrepared && (preparedMediaIndex != nextIndex || preparedQueue != currentQueueSnapshot())) cancelCrossfade()
         val fadeDuration = min(crossfadeDurationMs, duration / 2L)
         if (fadeDuration <= 0L) return
         val remaining = (duration - activePlayer.currentPosition).coerceAtLeast(0L)
@@ -193,8 +194,11 @@ class PlaybackService : MediaSessionService() {
         }
     }
 
+    private fun currentQueueSnapshot(): List<androidx.media3.common.MediaItem> =
+        List(activePlayer.mediaItemCount) { index -> activePlayer.getMediaItemAt(index) }
+
     private fun prepareNextTrack(nextIndex: Int) {
-        val queue = activePlayer.mediaItems
+        val queue = currentQueueSnapshot()
         if (queue.isEmpty() || nextIndex !in queue.indices) return
 
         crossfadePrepared = true
@@ -248,9 +252,9 @@ class PlaybackService : MediaSessionService() {
         crossfadeInProgress = false
         crossfadePrepared = false
         crossfadeReady = false
-        preparedMediaIndex = Player.INDEX_UNSET
+        preparedMediaIndex = C.INDEX_UNSET
         preparedQueue = emptyList()
-        outgoingMediaIndex = Player.INDEX_UNSET
+        outgoingMediaIndex = C.INDEX_UNSET
         crossfadeStartPositionMs = 0L
         crossfadeRunDurationMs = 0L
         val previousSessionId = activeAudioSessionId
@@ -269,9 +273,9 @@ class PlaybackService : MediaSessionService() {
         crossfadeInProgress = false
         crossfadePrepared = false
         crossfadeReady = false
-        preparedMediaIndex = Player.INDEX_UNSET
+        preparedMediaIndex = C.INDEX_UNSET
         preparedQueue = emptyList()
-        outgoingMediaIndex = Player.INDEX_UNSET
+        outgoingMediaIndex = C.INDEX_UNSET
         crossfadeStartPositionMs = 0L
         crossfadeRunDurationMs = 0L
     }
