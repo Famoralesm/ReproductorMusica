@@ -62,7 +62,8 @@ class PlaybackService : MediaSessionService() {
                     .coerceIn(0f, 1f)
                 activePlayer.volume = 1f - fraction
                 standbyPlayer.volume = fraction
-                if (fraction >= 1f) finishCrossfade()
+                val remaining = activePlayer.duration - activePlayer.currentPosition
+                if (fraction >= 1f || remaining <= TICK_INTERVAL_MS * 2L) finishCrossfade()
             }
             tickerScheduled = true
             mainHandler.postDelayed(this, TICK_INTERVAL_MS)
@@ -211,11 +212,13 @@ class PlaybackService : MediaSessionService() {
 
         incoming.volume = 1f
         incoming.setAudioAttributes(AudioAttributes.DEFAULT, true)
+        incoming.removeListener(standbyListener)
         outgoing.removeListener(playerListener)
         outgoing.pause()
         activePlayer = incoming
         standbyPlayer = outgoing
         activePlayer.addListener(playerListener)
+        standbyPlayer.addListener(standbyListener)
         mediaSession?.setPlayer(activePlayer)
         standbyPlayer.volume = 1f
         standbyPlayer.setAudioAttributes(AudioAttributes.DEFAULT, false)
