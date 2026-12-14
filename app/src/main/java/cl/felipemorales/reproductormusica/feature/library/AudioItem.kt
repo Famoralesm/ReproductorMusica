@@ -40,7 +40,8 @@ data class FolderItem(
 data class GenreItem(
     val id: Long,
     val name: String,
-    val songCount: Int
+    val songCount: Int,
+    val songIds: Set<Long> = emptySet()
 )
 
 data class LibraryUiState(
