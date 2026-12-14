@@ -1,28 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@drawable/vibralibre_icon" />
-    <item>
-        <shape android:shape="ring"
-            android:innerRadiusRatio="2.5"
-            android:thickness="7dp"
-            android:useLevel="false">
-            <gradient
-                android:type="sweep"
-                android:startColor="#8855C8FF"
-                android:centerColor="#889B6BFF"
-                android:endColor="#8855C8FF" />
+    <!-- Halo exterior para que el aro destaque incluso sobre fondos claros. -->
+    <item android:inset="4dp">
+        <shape android:shape="oval">
+            <solid android:color="#00000000" />
+            <stroke android:width="9dp">
+                <gradient
+                    android:type="linear"
+                    android:angle="0"
+                    android:startColor="#6655C8FF"
+                    android:centerColor="#669B6BFF"
+                    android:endColor="#6655C8FF" />
+            </stroke>
         </shape>
     </item>
-    <item>
-        <shape android:shape="ring"
-            android:innerRadiusRatio="2.5"
-            android:thickness="2dp"
-            android:useLevel="false">
-            <gradient
-                android:type="sweep"
-                android:startColor="#FF55C8FF"
-                android:centerColor="#FF9B6BFF"
-                android:endColor="#FF55C8FF" />
+    <!-- Aro neón principal azul-violeta. -->
+    <item android:inset="7dp">
+        <shape android:shape="oval">
+            <solid android:color="#00000000" />
+            <stroke android:width="5dp">
+                <gradient
+                    android:type="linear"
+                    android:angle="0"
+                    android:startColor="#FF55C8FF"
+                    android:centerColor="#FF9B6BFF"
+                    android:endColor="#FF55C8FF" />
+            </stroke>
         </shape>
     </item>
+    <!-- Se conserva el PNG original del árbol, con espacio para que el aro no lo tape. -->
+    <item
+        android:drawable="@drawable/vibralibre_icon"
+        android:inset="18dp" />
 </layer-list>
