@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -35,6 +37,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -195,6 +199,21 @@ private fun HomeScreen(
     Column(
         modifier = modifier.fillMaxSize()
             .background(Brush.verticalGradient(listOf(PlayerBackground, PlayerBackgroundBlue, PlayerBackgroundViolet, PlayerBackground)))
+            .drawBehind {
+                val stars = listOf(
+                    0.07f to 0.09f, 0.19f to 0.17f, 0.36f to 0.10f, 0.78f to 0.08f,
+                    0.91f to 0.18f, 0.84f to 0.31f, 0.12f to 0.37f, 0.29f to 0.45f,
+                    0.72f to 0.43f, 0.95f to 0.55f, 0.06f to 0.65f, 0.45f to 0.60f,
+                    0.81f to 0.72f, 0.23f to 0.84f, 0.58f to 0.91f
+                )
+                stars.forEachIndexed { index, point ->
+                    drawCircle(
+                        color = if (index % 3 == 0) Color(0xFFD6C7FF).copy(alpha = 0.65f) else Color.White.copy(alpha = 0.38f),
+                        radius = if (index % 4 == 0) 1.8.dp.toPx() else 1.dp.toPx(),
+                        center = androidx.compose.ui.geometry.Offset(size.width * point.first, size.height * point.second)
+                    )
+                }
+            }
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
             .padding(horizontal = 24.dp, vertical = 22.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
@@ -206,9 +225,12 @@ private fun HomeScreen(
             color = PlayerTextSecondary,
             style = androidx.compose.material3.MaterialTheme.typography.bodyLarge
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.weight(1f))
         Column(
-            modifier = Modifier.fillMaxWidth().background(PlayerSurface, RoundedCornerShape(24.dp)).padding(22.dp),
+            modifier = Modifier.fillMaxWidth()
+                .background(PlayerSurface.copy(alpha = 0.48f), RoundedCornerShape(24.dp))
+                .then(Modifier)
+                .padding(22.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text("Tu biblioteca musical", color = PlayerTextPrimary, style = androidx.compose.material3.MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
