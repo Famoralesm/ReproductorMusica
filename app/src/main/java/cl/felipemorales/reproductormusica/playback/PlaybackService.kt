@@ -267,6 +267,7 @@ class PlaybackService : MediaSessionService() {
         crossfadePrepared = false
         crossfadeReady = false
         preparedMediaIndex = Player.INDEX_UNSET
+        preparedQueue = emptyList()
         outgoingMediaIndex = Player.INDEX_UNSET
         crossfadeStartPositionMs = 0L
         crossfadeRunDurationMs = 0L
