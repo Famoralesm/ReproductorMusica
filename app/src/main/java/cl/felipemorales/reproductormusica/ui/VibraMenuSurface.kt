@@ -17,7 +17,7 @@ import cl.felipemorales.reproductormusica.ui.theme.PlayerAccentViolet
 fun Modifier.vibraMenuSurface() : Modifier {
     val shape = RoundedCornerShape(18.dp)
     val gradient = Brush.linearGradient(
-        listOf(PlayerPrimary, PlayerBackgroundViolet, PlayerAccentViolet, PlayerPrimary)
+        listOf(PlayerPrimary, PlayerAccentViolet)
     )
     return this
         .background(Color(0xE6101830), shape)
