@@ -215,7 +215,7 @@ private fun SonoraRoot(
                 )
             }
             "player" -> screenStateHolder.SaveableStateProvider("player") {
-                NowPlayingScreen(controller, onBack = { selectedDestination = "library" })
+                NowPlayingScreen(controller, viewModel, onBack = { selectedDestination = "library" })
             }
             else -> screenStateHolder.SaveableStateProvider("home") {
                 HomeScreen(
