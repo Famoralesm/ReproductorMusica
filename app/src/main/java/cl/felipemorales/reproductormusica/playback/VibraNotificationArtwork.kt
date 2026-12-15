@@ -56,6 +56,17 @@ internal object VibraNotificationArtwork {
             )
             setShadowLayer(24f, 0f, 0f, theme.primary.toArgb())
         }
+        val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = 30f
+            alpha = 92
+            shader = LinearGradient(
+                0f, 0f, SIZE.toFloat(), SIZE.toFloat(),
+                theme.primary.toArgb(), theme.accent.toArgb(), Shader.TileMode.CLAMP
+            )
+            setShadowLayer(30f, 0f, 0f, theme.accent.toArgb())
+        }
+        canvas.drawRoundRect(border, 54f, 54f, glowPaint)
         canvas.drawRoundRect(border, 54f, 54f, borderPaint)
 
         val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -65,7 +76,16 @@ internal object VibraNotificationArtwork {
             setShadowLayer(12f, 0f, 0f, theme.accent.toArgb())
         }
         val title = "VibraLibre"
-        canvas.drawText(title, (SIZE - titlePaint.measureText(title)) / 2f, SIZE - 48f, titlePaint)
+        val titleX = (SIZE - titlePaint.measureText(title)) / 2f
+        val titleY = SIZE - 48f
+        val markPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = android.graphics.Color.WHITE
+            textSize = 52f
+            typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
+            setShadowLayer(14f, 0f, 0f, theme.primary.toArgb())
+        }
+        canvas.drawText("♫", titleX - 58f, titleY, markPaint)
+        canvas.drawText(title, titleX, titleY, titlePaint)
 
         return ByteArrayOutputStream().use { stream ->
             output.compress(Bitmap.CompressFormat.JPEG, 88, stream)
