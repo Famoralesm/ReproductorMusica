@@ -189,9 +189,9 @@ class PlaybackService : MediaSessionService() {
     }
 
     /**
-     * Media3 controla la notificación del sistema. Para pistas sin portada,
-     * inyectamos artwork local con el fondo del tema y marca VibraLibre.
-     * Las portadas reales siempre tienen prioridad.
+     * Media3 controla el diseño de la notificación del sistema. Decoramos
+     * tanto las carátulas reales como el fondo alternativo con la identidad
+     * VibraLibre, sin alterar el audio ni la cola de reproducción.
      */
     private fun refreshNotificationArtwork() {
         if (!::themePreferences.isInitialized || !::activePlayer.isInitialized) return
@@ -199,11 +199,6 @@ class PlaybackService : MediaSessionService() {
         val baseMetadata = notificationArtworkBaseMetadata ?: item.mediaMetadata.also {
             notificationArtworkBaseMetadata = it
         }
-        if (baseMetadata.artworkUri != null || baseMetadata.artworkData != null) {
-            notificationArtworkKey = null
-            return
-        }
-
         val themeName = themePreferences.getString("selected_theme", "GALAXY") ?: "GALAXY"
         val theme = runCatching {
             cl.felipemorales.reproductormusica.ui.theme.VibraTheme.valueOf(themeName)
@@ -216,7 +211,10 @@ class PlaybackService : MediaSessionService() {
 
         artworkScope.launch {
             val artworkData = runCatching {
-                VibraNotificationArtwork.create(this@PlaybackService, theme, imageIndex)
+                val originalArtwork = baseMetadata.artworkData ?: baseMetadata.artworkUri?.let { uri ->
+                    runCatching { contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull()
+                }
+                VibraNotificationArtwork.create(this@PlaybackService, theme, imageIndex, originalArtwork)
             }.getOrNull()
             mainHandler.post {
                 if (artworkData == null) {
