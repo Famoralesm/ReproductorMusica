@@ -76,12 +76,9 @@ import androidx.core.content.ContextCompat
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.Shadow
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.media3.common.C
@@ -594,8 +591,16 @@ private fun HeartGlyph(selected: Boolean, modifier: Modifier = Modifier) {
             cubicTo(inset + w * 0.92f, inset + h * 0.57f, inset + w * 0.60f, inset + h * 0.80f, inset + w * 0.5f, inset + h * 0.88f)
             close()
         }
-        if (selected) drawPath(heart, PlayerPrimary)
-        else drawPath(heart, PlayerTextSecondary, style = Stroke(width = 2.2.dp.toPx(), cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+        if (selected) {
+            drawPath(heart, VibraGradient)
+            drawPath(
+                heart,
+                Color.White.copy(alpha = 0.72f),
+                style = Stroke(width = 0.9.dp.toPx(), cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)
+            )
+        } else {
+            drawPath(heart, PlayerTextSecondary, style = Stroke(width = 2.2.dp.toPx(), cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+        }
     }
 }
 
