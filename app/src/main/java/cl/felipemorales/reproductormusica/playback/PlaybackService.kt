@@ -175,7 +175,7 @@ class PlaybackService : MediaSessionService() {
         activePlayer.addListener(playerListener)
         standbyPlayer.addListener(standbyListener)
         val notificationProvider = DefaultMediaNotificationProvider(this).apply {
-            setSmallIcon(R.drawable.vibralibre_icon_neon)
+            setSmallIcon(R.drawable.vibralibre_notification)
         }
         setMediaNotificationProvider(notificationProvider)
         mediaSession = MediaSession.Builder(this, activePlayer).build()
