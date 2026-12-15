@@ -157,7 +157,10 @@ fun LibraryScreen(
             .first { itemCount -> itemCount >= uiState.songs.size + 3 }
 
         val targetLazyIndex = (3 + targetIndex).coerceAtMost(listState.layoutInfo.totalItemsCount - 1)
-        listState.animateScrollToItem(targetLazyIndex)
+        val viewportHeight = (listState.layoutInfo.viewportEndOffset - listState.layoutInfo.viewportStartOffset)
+        val estimatedSongHeight = with(androidx.compose.ui.platform.LocalDensity.current) { 84.dp.roundToPx() }
+        val centerOffset = ((viewportHeight - estimatedSongHeight) / 2).coerceAtLeast(0)
+        listState.animateScrollToItem(targetLazyIndex, scrollOffset = -centerOffset)
     }
     LaunchedEffect(selectedSection) {
         selectedArtistName = null
@@ -191,12 +194,8 @@ fun LibraryScreen(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Column {
-                    Text(
-                        text = "VibraLibre",
-                        color = PlayerPrimary,
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 3.sp
+                    cl.felipemorales.reproductormusica.ui.VibraLibreWordmark(
+                        fontSize = 18.sp
                     )
                     Text(
                         text = "Tu biblioteca",
