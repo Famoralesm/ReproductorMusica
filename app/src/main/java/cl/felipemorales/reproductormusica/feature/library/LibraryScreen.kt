@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -88,9 +89,11 @@ fun LibraryScreen(
     onPlaySong: (AudioItem) -> Unit = {},
     onPlayQueue: (List<AudioItem>, Int) -> Unit = { queue, index ->
         queue.getOrNull(index)?.let(onPlaySong)
-    }
+    },
+    focusSongId: Long? = null
 ) {
     val context = LocalContext.current
+    val listState = rememberLazyListState()
     val uiState by viewModel.uiState.collectAsState()
     val favoriteSongs by viewModel.favoriteSongs.collectAsState()
     val playlists by viewModel.playlists.collectAsState()
@@ -111,6 +114,13 @@ fun LibraryScreen(
     var selectedAlbumId by rememberSaveable { mutableStateOf<Long?>(null) }
     var selectedFolderId by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedGenreId by rememberSaveable { mutableStateOf<Long?>(null) }
+    LaunchedEffect(focusSongId, uiState.songs) {
+        val targetIndex = uiState.songs.indexOfFirst { it.id == focusSongId }
+        if (focusSongId != null && targetIndex >= 0) {
+            selectedSection = LibrarySection.SONGS
+            listState.animateScrollToItem(3 + targetIndex)
+        }
+    }
     LaunchedEffect(selectedSection) {
         selectedArtistName = null
         selectedArtistAlbum = null
@@ -129,6 +139,7 @@ fun LibraryScreen(
 
     VibraLibreBackground(modifier.fillMaxSize()) {
     LazyColumn(
+        state = listState,
         modifier = Modifier
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
@@ -255,6 +266,7 @@ fun LibraryScreen(
                                 AudioRow(
                                     song.title, "${song.artist} · ${song.album}", song.artworkUri,
                                     song.durationMs.toTrackDuration(), onClick = { onPlaySong(song) },
+                                    selected = song.id == focusSongId,
                                     trailingContent = {
                                         TextButton(onClick = { viewModel.toggleFavorite(song) }) {
                                             Text(if (isFavorite) "★" else "☆", color = if (isFavorite) PlayerPrimary else PlayerTextSecondary)
@@ -721,14 +733,15 @@ private fun AudioRow(
     duration: String? = null,
     leadingSymbol: String = "♫",
     onClick: () -> Unit = {},
-    trailingContent: (@Composable () -> Unit)? = null
+    trailingContent: (@Composable () -> Unit)? = null,
+    selected: Boolean = false
 ) {
     Row(
         modifier = Modifier.fillMaxWidth()
-            .background(PlayerSurface.copy(alpha = 0.66f), RoundedCornerShape(18.dp))
+            .background(if (selected) PlayerPrimary.copy(alpha = 0.22f) else PlayerSurface.copy(alpha = 0.66f), RoundedCornerShape(18.dp))
             .border(
                 androidx.compose.foundation.BorderStroke(
-                    1.dp,
+                    if (selected) 2.2.dp else 1.dp,
                     Brush.linearGradient(listOf(PlayerPrimary, PlayerBackgroundViolet, PlayerAccentViolet, PlayerPrimary))
                 ),
                 RoundedCornerShape(18.dp)
