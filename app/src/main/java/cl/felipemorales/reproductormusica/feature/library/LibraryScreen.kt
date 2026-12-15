@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.stickyHeader
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -135,11 +136,20 @@ fun LibraryScreen(
         }
     }
     var selectedArtistName by rememberSaveable { mutableStateOf<String?>(null) }
+    var songSearchQuery by rememberSaveable { mutableStateOf("") }
+    val visibleSongs = remember(uiState.songs, songSearchQuery) {
+        val query = songSearchQuery.trim()
+        if (query.isEmpty()) uiState.songs else uiState.songs.filter { song ->
+            song.title.contains(query, ignoreCase = true) ||
+                song.artist.contains(query, ignoreCase = true) ||
+                song.album.contains(query, ignoreCase = true)
+        }
+    }
     var selectedArtistAlbum by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedAlbumId by rememberSaveable { mutableStateOf<Long?>(null) }
     var selectedFolderId by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedGenreId by rememberSaveable { mutableStateOf<Long?>(null) }
-    LaunchedEffect(focusSongId, uiState.songs, selectedSection, uiState.isLoading, hasPermission) {
+    LaunchedEffect(focusSongId, uiState.songs, uiState.isLoading, hasPermission) {
         if (focusSongId == null || !hasPermission || uiState.isLoading) return@LaunchedEffect
 
         // Primero cambia de sección y deja que Compose recomponga la lista.
@@ -149,15 +159,16 @@ fun LibraryScreen(
             return@LaunchedEffect
         }
 
-        val targetIndex = uiState.songs.indexOfFirst { it.id == focusSongId }
+        val targetIndex = visibleSongs.indexOfFirst { it.id == focusSongId }
         if (targetIndex < 0) return@LaunchedEffect
 
         // La lista contiene tres elementos fijos antes de las canciones:
         // cabecera, resumen y selector de secciones.
         snapshotFlow { listState.layoutInfo.totalItemsCount }
-            .first { itemCount -> itemCount >= uiState.songs.size + 3 }
+            .first { itemCount -> itemCount >= visibleSongs.size + 4 }
 
-        val targetLazyIndex = (3 + targetIndex).coerceAtMost(listState.layoutInfo.totalItemsCount - 1)
+        // Cabecera, resumen, menú fijo y buscador preceden a las canciones.
+        val targetLazyIndex = (4 + targetIndex).coerceAtMost(listState.layoutInfo.totalItemsCount - 1)
         val viewportHeight = (listState.layoutInfo.viewportEndOffset - listState.layoutInfo.viewportStartOffset)
         val estimatedSongHeight = with(density) { 84.dp.roundToPx() }
         val centerOffset = ((viewportHeight - estimatedSongHeight) / 2).coerceAtLeast(0)
@@ -235,7 +246,7 @@ fun LibraryScreen(
                         Text(
                             text = "TU MÚSICA. SIN INTERRUPCIONES.",
                             color = PlayerTextPrimary,
-                            style = MaterialTheme.typography.headlineSmall,
+                            style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp),
                             fontWeight = FontWeight.Bold
                         )
                         Text(
@@ -250,7 +261,7 @@ fun LibraryScreen(
                 }
             }
 
-            item {
+            stickyHeader {
                 Row(
                     modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
                         .vibraMenuSurface().padding(5.dp),
@@ -278,6 +289,19 @@ fun LibraryScreen(
                 }
             }
 
+            if (selectedSection == LibrarySection.SONGS) {
+                item {
+                    TextField(
+                        value = songSearchQuery,
+                        onValueChange = { songSearchQuery = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        placeholder = { Text("Buscar canciones, artistas o álbumes") },
+                        leadingIcon = { Text("⌕", color = PlayerPrimary, style = MaterialTheme.typography.titleLarge) }
+                    )
+                }
+            }
+
             if (uiState.isLoading) {
                 item {
                     Box(Modifier.fillMaxWidth().padding(36.dp), contentAlignment = Alignment.Center) {
@@ -296,10 +320,16 @@ fun LibraryScreen(
             } else {
                 when (selectedSection) {
                     LibrarySection.SONGS -> {
-                        if (uiState.songs.isEmpty()) {
-                            item { EmptyState("Todavía no hay canciones", "No encontramos archivos de audio compatibles en la biblioteca multimedia del dispositivo.") }
+                        if (visibleSongs.isEmpty()) {
+                            item {
+                                if (uiState.songs.isEmpty()) {
+                                    EmptyState("Todavía no hay canciones", "No encontramos archivos de audio compatibles en la biblioteca multimedia del dispositivo.")
+                                } else {
+                                    EmptyState("No encontramos coincidencias", "Prueba con otro título, artista o álbum.")
+                                }
+                            }
                         } else {
-                            items(uiState.songs, key = { it.id }) { song ->
+                            items(visibleSongs, key = { it.id }) { song ->
                                 val isFavorite = favoriteSongs.any { it.songId == song.id }
                                 AudioRow(
                                     song.title, "${song.artist} · ${song.album}", song.artworkUri,
