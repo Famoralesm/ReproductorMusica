@@ -84,17 +84,21 @@ import cl.felipemorales.reproductormusica.ui.VibraLibreBackground
 import cl.felipemorales.reproductormusica.ui.vibraMenuSurface
 import cl.felipemorales.reproductormusica.playback.PlaybackAudioSession
 import cl.felipemorales.reproductormusica.playback.CrossfadePreferences
+import cl.felipemorales.reproductormusica.feature.library.LibraryViewModel
 import kotlin.math.hypot
 
 private val VibraGradient
     get() = Brush.linearGradient(listOf(PlayerPrimary, PlayerAccentViolet))
 
 @Composable
-fun NowPlayingScreen(controller: MediaController?, onBack: () -> Unit) {
+fun NowPlayingScreen(controller: MediaController?, viewModel: LibraryViewModel, onBack: () -> Unit) {
+    val libraryState by viewModel.uiState.collectAsState()
+    val favoriteSongs by viewModel.favoriteSongs.collectAsState()
     var position by remember { mutableFloatStateOf(0f) }
     var duration by remember { mutableFloatStateOf(0f) }
     var isPlaying by remember { mutableStateOf(false) }
     var title by remember { mutableStateOf("Nada se está reproduciendo") }
+    var currentSongId by remember { mutableStateOf<Long?>(null) }
     var artist by remember { mutableStateOf("Elige una canción de tu biblioteca") }
     var artworkUri by remember { mutableStateOf<android.net.Uri?>(null) }
     var speed by remember { mutableFloatStateOf(1f) }
@@ -127,6 +131,7 @@ fun NowPlayingScreen(controller: MediaController?, onBack: () -> Unit) {
             if (controller != null) {
                 val metadata = controller.mediaMetadata
                 title = metadata.title?.toString() ?: "Sin título"
+                currentSongId = controller.currentMediaItem?.mediaId?.toLongOrNull()
                 artist = metadata.artist?.toString() ?: "Artista desconocido"
                 artworkUri = metadata.artworkUri
                 isPlaying = controller.isPlaying
@@ -218,9 +223,21 @@ fun NowPlayingScreen(controller: MediaController?, onBack: () -> Unit) {
 
             if (visualizerEnabled) VisualizerBars(visualizerBars)
 
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(title, color = PlayerTextPrimary, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(artist, color = PlayerTextSecondary, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val currentSong = libraryState.songs.firstOrNull { it.id == currentSongId }
+            val isFavorite = currentSongId != null && favoriteSongs.any { it.songId == currentSongId }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(title, color = PlayerTextPrimary, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(artist, color = PlayerTextSecondary, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                IconButton(onClick = { currentSong?.let(viewModel::toggleFavorite) }, enabled = currentSong != null) {
+                    Text(
+                        if (isFavorite) "♥" else "♡",
+                        color = if (isFavorite) PlayerPrimary else PlayerTextSecondary,
+                        style = MaterialTheme.typography.headlineMedium,
+                        modifier = Modifier.semantics { contentDescription = if (isFavorite) "Quitar de favoritos" else "Agregar a favoritos" }
+                    )
+                }
             }
 
             NeonProgressSlider(
