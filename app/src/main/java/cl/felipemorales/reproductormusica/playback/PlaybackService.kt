@@ -4,6 +4,11 @@ import cl.felipemorales.reproductormusica.R
 import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
+import android.net.Uri
+import org.json.JSONArray
+import org.json.JSONObject
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.Player
@@ -48,9 +53,19 @@ class PlaybackService : MediaSessionService() {
     private var outgoingMediaIndex = C.INDEX_UNSET
     private lateinit var playbackPreferences: android.content.SharedPreferences
     private lateinit var themePreferences: android.content.SharedPreferences
+    private lateinit var statePreferences: android.content.SharedPreferences
     private val artworkScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var notificationArtworkBaseMetadata: androidx.media3.common.MediaMetadata? = null
     private var notificationArtworkKey: String? = null
+
+    private val playbackStateTicker = object : Runnable {
+        override fun run() {
+            savePlaybackState()
+            if (::activePlayer.isInitialized && activePlayer.isPlaying) {
+                mainHandler.postDelayed(this, PLAYBACK_STATE_SAVE_INTERVAL_MS)
+            }
+        }
+    }
 
     private val notificationArtworkTicker = object : Runnable {
         override fun run() {
@@ -115,6 +130,13 @@ class PlaybackService : MediaSessionService() {
 
     private val playerListener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
+            if (isPlaying) {
+                mainHandler.removeCallbacks(playbackStateTicker)
+                mainHandler.post(playbackStateTicker)
+            } else {
+                mainHandler.removeCallbacks(playbackStateTicker)
+                savePlaybackState()
+            }
             if (crossfadeInProgress) {
                 if (isPlaying) standbyPlayer.play() else standbyPlayer.pause()
             }
@@ -127,12 +149,21 @@ class PlaybackService : MediaSessionService() {
         }
 
         override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) {
+            savePlaybackState()
             notificationArtworkBaseMetadata = mediaItem?.mediaMetadata
             notificationArtworkKey = null
             refreshNotificationArtwork()
             if ((crossfadePrepared || crossfadeInProgress) &&
                 activePlayer.currentMediaItemIndex != outgoingMediaIndex
             ) cancelCrossfade()
+        }
+
+        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            savePlaybackState()
+        }
+
+        override fun onTimelineChanged(timeline: androidx.media3.common.Timeline, reason: Int) {
+            savePlaybackState()
         }
 
         override fun onPlaybackParametersChanged(playbackParameters: androidx.media3.common.PlaybackParameters) {
@@ -174,6 +205,8 @@ class PlaybackService : MediaSessionService() {
         standbyPlayer = createPlayer(standbyAudioSessionId, handleAudioFocus = false)
         activePlayer.addListener(playerListener)
         standbyPlayer.addListener(standbyListener)
+        statePreferences = getSharedPreferences(PLAYBACK_STATE_FILE, MODE_PRIVATE)
+        restorePlaybackState()
         val notificationProvider = DefaultMediaNotificationProvider(this).apply {
             setSmallIcon(R.drawable.vibralibre_notification)
         }
@@ -235,6 +268,78 @@ class PlaybackService : MediaSessionService() {
                     if (crossfadePrepared) preparedQueue = currentQueueSnapshot()
                 }
             }
+        }
+    }
+
+    /**
+     * Conserva la cola local y el punto de reproducción para recuperar la sesión
+     * cuando Android recrea el servicio o el usuario vuelve a abrir VibraLibre.
+     */
+    private fun savePlaybackState() {
+        if (!::statePreferences.isInitialized || !::activePlayer.isInitialized) return
+        if (activePlayer.mediaItemCount == 0) {
+            statePreferences.edit().remove(KEY_PLAYBACK_QUEUE).remove(KEY_PLAYBACK_INDEX)
+                .remove(KEY_PLAYBACK_POSITION).remove(KEY_PLAYBACK_WAS_PLAYING).commit()
+            return
+        }
+        val queue = JSONArray()
+        for (index in 0 until activePlayer.mediaItemCount) {
+            val item = activePlayer.getMediaItemAt(index)
+            val metadata = item.mediaMetadata
+            queue.put(JSONObject().apply {
+                put("id", item.mediaId)
+                put("uri", item.localConfiguration?.uri?.toString().orEmpty())
+                put("title", metadata.title?.toString().orEmpty())
+                put("artist", metadata.artist?.toString().orEmpty())
+                put("album", metadata.albumTitle?.toString().orEmpty())
+                put("artwork", metadata.artworkUri?.toString().orEmpty())
+            })
+        }
+        statePreferences.edit()
+            .putString(KEY_PLAYBACK_QUEUE, queue.toString())
+            .putInt(KEY_PLAYBACK_INDEX, activePlayer.currentMediaItemIndex.coerceAtLeast(0))
+            .putLong(KEY_PLAYBACK_POSITION, activePlayer.currentPosition.coerceAtLeast(0L))
+            .putBoolean(KEY_PLAYBACK_WAS_PLAYING, activePlayer.playWhenReady)
+            .commit()
+    }
+
+    private fun restorePlaybackState() {
+        val savedQueue = statePreferences.getString(KEY_PLAYBACK_QUEUE, null) ?: return
+        runCatching {
+            val json = JSONArray(savedQueue)
+            val items = buildList {
+                for (index in 0 until json.length()) {
+                    val entry = json.getJSONObject(index)
+                    val uri = entry.optString("uri")
+                    if (uri.isBlank()) continue
+                    val metadata = MediaMetadata.Builder()
+                        .setTitle(entry.optString("title").ifBlank { "Sin título" })
+                        .setArtist(entry.optString("artist").ifBlank { "Artista desconocido" })
+                        .setAlbumTitle(entry.optString("album"))
+                        .apply {
+                            entry.optString("artwork").takeIf(String::isNotBlank)?.let { setArtworkUri(Uri.parse(it)) }
+                        }
+                        .build()
+                    add(
+                        MediaItem.Builder()
+                            .setMediaId(entry.optString("id").ifBlank { uri })
+                            .setUri(Uri.parse(uri))
+                            .setMediaMetadata(metadata)
+                            .build()
+                    )
+                }
+            }
+            if (items.isEmpty()) return
+            val index = statePreferences.getInt(KEY_PLAYBACK_INDEX, 0).coerceIn(items.indices)
+            val position = statePreferences.getLong(KEY_PLAYBACK_POSITION, 0L).coerceAtLeast(0L)
+            val wasPlaying = statePreferences.getBoolean(KEY_PLAYBACK_WAS_PLAYING, false)
+            activePlayer.setMediaItems(items, index, position)
+            activePlayer.prepare()
+            activePlayer.playWhenReady = wasPlaying
+            notificationArtworkBaseMetadata = activePlayer.currentMediaItem?.mediaMetadata
+        }.onFailure {
+            statePreferences.edit().remove(KEY_PLAYBACK_QUEUE).remove(KEY_PLAYBACK_INDEX)
+                .remove(KEY_PLAYBACK_POSITION).remove(KEY_PLAYBACK_WAS_PLAYING).apply()
         }
     }
 
@@ -373,6 +478,7 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        savePlaybackState()
         mainHandler.removeCallbacksAndMessages(null)
         tickerScheduled = false
         playbackPreferences.unregisterOnSharedPreferenceChangeListener(preferencesListener)
@@ -394,5 +500,11 @@ class PlaybackService : MediaSessionService() {
     private companion object {
         const val TICK_INTERVAL_MS = 50L
         const val PRELOAD_BEFORE_FADE_MS = 1_500L
+        const val PLAYBACK_STATE_FILE = "vibralibre_playback_state"
+        const val KEY_PLAYBACK_QUEUE = "queue"
+        const val KEY_PLAYBACK_INDEX = "current_index"
+        const val KEY_PLAYBACK_POSITION = "position_ms"
+        const val KEY_PLAYBACK_WAS_PLAYING = "was_playing"
+        const val PLAYBACK_STATE_SAVE_INTERVAL_MS = 1_500L
     }
 }
