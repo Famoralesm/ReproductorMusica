@@ -46,17 +46,17 @@ internal object VibraNotificationArtwork {
         }
         canvas.drawRect(0f, 0f, SIZE.toFloat(), SIZE.toFloat(), overlay)
 
-        val border = RectF(15f, 15f, SIZE - 15f, SIZE - 15f)
+        val border = RectF(18f, 18f, SIZE - 18f, SIZE - 18f)
         val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
-            strokeWidth = 13f
+            strokeWidth = 16f
             shader = LinearGradient(
                 0f, 0f, SIZE.toFloat(), SIZE.toFloat(),
                 theme.primary.toArgb(), theme.accent.toArgb(), Shader.TileMode.CLAMP
             )
-            setShadowLayer(18f, 0f, 0f, theme.primary.toArgb())
+            setShadowLayer(24f, 0f, 0f, theme.primary.toArgb())
         }
-        canvas.drawRoundRect(border, 42f, 42f, borderPaint)
+        canvas.drawRoundRect(border, 54f, 54f, borderPaint)
 
         val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = android.graphics.Color.WHITE
