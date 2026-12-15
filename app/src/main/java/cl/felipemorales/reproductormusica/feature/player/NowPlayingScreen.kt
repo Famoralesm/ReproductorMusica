@@ -117,6 +117,7 @@ fun NowPlayingScreen(controller: MediaController?, viewModel: LibraryViewModel, 
     var showThemeSettings by remember { mutableStateOf(false) }
     var showDeleteConfirmation by remember { mutableStateOf(false) }
     var pendingDeleteSong by remember { mutableStateOf<AudioItem?>(null) }
+    val currentSong = libraryState.songs.firstOrNull { it.id == currentSongId }
 
     val context = LocalContext.current
     fun finishSongDeletion(song: AudioItem) {
@@ -126,6 +127,7 @@ fun NowPlayingScreen(controller: MediaController?, viewModel: LibraryViewModel, 
             }
             if (index != null) player.removeMediaItem(index)
         }
+        viewModel.onSongDeleted(song.id)
         viewModel.refreshLibrary()
         pendingDeleteSong = null
     }
@@ -282,7 +284,6 @@ fun NowPlayingScreen(controller: MediaController?, viewModel: LibraryViewModel, 
 
             if (visualizerEnabled) VisualizerBars(visualizerBars)
 
-            val currentSong = libraryState.songs.firstOrNull { it.id == currentSongId }
             val isFavorite = currentSongId != null && favoriteSongs.any { it.songId == currentSongId }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
