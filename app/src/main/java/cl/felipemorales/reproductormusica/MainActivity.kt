@@ -169,6 +169,7 @@ private fun SonoraRoot(
     onPlayQueue: (List<AudioItem>, Int) -> Unit
 ) {
     var selectedDestination by rememberSaveable { mutableStateOf("home") }
+    var focusedSongId by rememberSaveable { mutableStateOf<Long?>(null) }
     val screenStateHolder = rememberSaveableStateHolder()
 
     Scaffold(
@@ -211,11 +212,12 @@ private fun SonoraRoot(
                     onPlayQueue = { queue, index ->
                         onPlayQueue(queue, index)
                         selectedDestination = "player"
-                    }
+                    },
+                    focusSongId = focusedSongId
                 )
             }
             "player" -> screenStateHolder.SaveableStateProvider("player") {
-                NowPlayingScreen(controller, viewModel, onBack = { selectedDestination = "library" })
+                NowPlayingScreen(controller, viewModel, onBack = { selectedDestination = "library" }, onOpenLibraryAtSong = { songId -> focusedSongId = songId; selectedDestination = "library" })
             }
             else -> screenStateHolder.SaveableStateProvider("home") {
                 HomeScreen(
