@@ -60,6 +60,13 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    fun onSongDeleted(songId: Long) {
+        viewModelScope.launch {
+            musicRepository.removeFavorite(songId)
+            musicRepository.removeSongFromAllPlaylists(songId)
+        }
+    }
+
     fun createPlaylist(name: String) {
         viewModelScope.launch { musicRepository.createPlaylist(name) }
     }
