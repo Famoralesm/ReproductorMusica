@@ -125,7 +125,9 @@ fun NowPlayingScreen(controller: MediaController?, viewModel: LibraryViewModel, 
     var showThemeSettings by remember { mutableStateOf(false) }
     var showDeleteConfirmation by remember { mutableStateOf(false) }
     var pendingDeleteSong by remember { mutableStateOf<AudioItem?>(null) }
+    val currentMediaUri = controller?.currentMediaItem?.localConfiguration?.uri
     val currentSong = libraryState.songs.firstOrNull { it.id == currentSongId }
+        ?: libraryState.songs.firstOrNull { it.contentUri == currentMediaUri }
 
     val context = LocalContext.current
     fun finishSongDeletion(song: AudioItem) {
@@ -322,23 +324,19 @@ fun NowPlayingScreen(controller: MediaController?, viewModel: LibraryViewModel, 
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                Box(
-                    Modifier.size(38.dp).clickable(enabled = currentSong != null) {
-                        currentSong?.let(viewModel::toggleFavorite)
-                    }.semantics {
-                        contentDescription = if (isFavorite) "Quitar de favoritos" else "Agregar a favoritos"
-                    },
-                    contentAlignment = Alignment.Center
+                IconButton(
+                    onClick = { currentSong?.let(viewModel::toggleFavorite) },
+                    enabled = currentSong != null,
+                    modifier = Modifier.size(44.dp)
                 ) {
-                    HeartGlyph(selected = isFavorite, modifier = Modifier.size(22.dp))
+                    HeartGlyph(selected = isFavorite, modifier = Modifier.size(24.dp))
                 }
-                Box(
-                    Modifier.size(38.dp).clickable(enabled = currentSong != null) {
-                        showDeleteConfirmation = true
-                    }.semantics { contentDescription = "Eliminar archivo del teléfono" },
-                    contentAlignment = Alignment.Center
+                IconButton(
+                    onClick = { showDeleteConfirmation = true },
+                    enabled = currentSong != null,
+                    modifier = Modifier.size(44.dp)
                 ) {
-                    TrashGlyph(Modifier.size(18.dp))
+                    TrashGlyph(Modifier.size(20.dp))
                 }
             }
 
