@@ -76,7 +76,12 @@ import androidx.core.content.ContextCompat
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.Shadow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.media3.common.C
@@ -285,18 +290,49 @@ fun NowPlayingScreen(controller: MediaController?, viewModel: LibraryViewModel, 
             if (visualizerEnabled) VisualizerBars(visualizerBars)
 
             val isFavorite = currentSongId != null && favoriteSongs.any { it.songId == currentSongId }
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(title, color = PlayerTextPrimary, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(artist, color = PlayerTextSecondary, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Column(
+                    Modifier.weight(1f),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(1.dp)
+                ) {
+                    Text(
+                        title,
+                        color = PlayerTextPrimary,
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            shadow = Shadow(PlayerPrimary.copy(alpha = 0.82f), Offset.Zero, 13f)
+                        ),
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        artist,
+                        color = Color.White,
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
-                IconButton(onClick = { currentSong?.let(viewModel::toggleFavorite) }, enabled = currentSong != null) {
-                    HeartGlyph(selected = isFavorite, modifier = Modifier.size(25.dp).semantics {
+                IconButton(
+                    modifier = Modifier.size(38.dp),
+                    onClick = { currentSong?.let(viewModel::toggleFavorite) },
+                    enabled = currentSong != null
+                ) {
+                    HeartGlyph(selected = isFavorite, modifier = Modifier.size(22.dp).semantics {
                         contentDescription = if (isFavorite) "Quitar de favoritos" else "Agregar a favoritos"
                     })
                 }
-                IconButton(onClick = { showDeleteConfirmation = true }, enabled = currentSong != null) {
-                    TrashGlyph(Modifier.size(21.dp).semantics { contentDescription = "Eliminar archivo del teléfono" })
+                IconButton(
+                    modifier = Modifier.size(38.dp),
+                    onClick = { showDeleteConfirmation = true },
+                    enabled = currentSong != null
+                ) {
+                    TrashGlyph(Modifier.size(18.dp).semantics { contentDescription = "Eliminar archivo del teléfono" })
                 }
             }
 
@@ -320,7 +356,7 @@ fun NowPlayingScreen(controller: MediaController?, viewModel: LibraryViewModel, 
                         color = if (shuffle) PlayerPrimary.copy(alpha = 0.22f) else PlayerSurface.copy(alpha = 0.28f),
                         border = androidx.compose.foundation.BorderStroke(1.5.dp, VibraGradient)
                     ) {
-                        Box(Modifier.fillMaxSize().offset(y = (-2).dp), contentAlignment = Alignment.Center) {
+                        Box(Modifier.fillMaxSize().offset(y = (-3).dp), contentAlignment = Alignment.Center) {
                             Text("⇄", color = if (shuffle) PlayerPrimary else PlayerTextSecondary, style = MaterialTheme.typography.titleLarge)
                         }
                     }
@@ -382,7 +418,7 @@ fun NowPlayingScreen(controller: MediaController?, viewModel: LibraryViewModel, 
                         color = if (repeatMode == Player.REPEAT_MODE_OFF) PlayerSurface.copy(alpha = 0.28f) else PlayerPrimary.copy(alpha = 0.20f),
                         border = androidx.compose.foundation.BorderStroke(1.5.dp, VibraGradient)
                     ) {
-                        Box(Modifier.fillMaxSize().offset(y = (-2).dp), contentAlignment = Alignment.Center) {
+                        Box(Modifier.fillMaxSize().offset(y = (-3).dp), contentAlignment = Alignment.Center) {
                             Text(
                                 if (repeatMode == Player.REPEAT_MODE_ONE) "↻¹" else "↻",
                                 color = if (repeatMode == Player.REPEAT_MODE_OFF) PlayerTextSecondary else PlayerPrimary,
