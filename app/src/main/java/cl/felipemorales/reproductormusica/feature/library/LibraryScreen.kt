@@ -139,20 +139,25 @@ fun LibraryScreen(
     var selectedFolderId by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedGenreId by rememberSaveable { mutableStateOf<Long?>(null) }
     LaunchedEffect(focusSongId, uiState.songs, selectedSection, uiState.isLoading, hasPermission) {
-        val targetIndex = uiState.songs.indexOfFirst { it.id == focusSongId }
-        if (focusSongId != null && targetIndex >= 0 && hasPermission && !uiState.isLoading) {
-            if (selectedSection != LibrarySection.SONGS) {
-                selectedSection = LibrarySection.SONGS
-            }
-            val targetLazyIndex = 3 + targetIndex
-            // Espera a que LazyColumn haya aplicado la sección SONGS y sus elementos.
-            snapshotFlow {
-                selectedSection to listState.layoutInfo.totalItemsCount
-            }.first { (section, itemCount) ->
-                section == LibrarySection.SONGS && itemCount == uiState.songs.size + 3
-            }
-            listState.animateScrollToItem(targetLazyIndex)
+        if (focusSongId == null || !hasPermission || uiState.isLoading) return@LaunchedEffect
+
+        // Primero cambia de sección y deja que Compose recomponga la lista.
+        // No esperamos el layout dentro de la misma ejecución con una sección antigua.
+        if (selectedSection != LibrarySection.SONGS) {
+            selectedSection = LibrarySection.SONGS
+            return@LaunchedEffect
         }
+
+        val targetIndex = uiState.songs.indexOfFirst { it.id == focusSongId }
+        if (targetIndex < 0) return@LaunchedEffect
+
+        // La lista contiene tres elementos fijos antes de las canciones:
+        // cabecera, resumen y selector de secciones.
+        snapshotFlow { listState.layoutInfo.totalItemsCount }
+            .first { itemCount -> itemCount >= uiState.songs.size + 3 }
+
+        val targetLazyIndex = (3 + targetIndex).coerceAtMost(listState.layoutInfo.totalItemsCount - 1)
+        listState.animateScrollToItem(targetLazyIndex)
     }
     LaunchedEffect(selectedSection) {
         selectedArtistName = null
