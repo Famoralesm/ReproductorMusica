@@ -74,7 +74,23 @@ interface MusicLibraryDao {
     suspend fun removeFavorite(songId: Long)
 
     @Query("DELETE FROM playlist_tracks WHERE songId = :songId")
-    suspend fun removeSongFromAllPlaylists(songId: Long)
+    suspend fun deleteSongFromPlaylists(songId: Long)
+
+    @Query("""
+        UPDATE playlist_tracks
+        SET position = (
+            SELECT COUNT(*) FROM playlist_tracks AS previous
+            WHERE previous.playlistId = playlist_tracks.playlistId
+              AND previous.position < playlist_tracks.position
+        )
+    """)
+    suspend fun normalizePlaylistTrackPositions()
+
+    @Transaction
+    suspend fun removeSongFromAllPlaylists(songId: Long) {
+        deleteSongFromPlaylists(songId)
+        normalizePlaylistTrackPositions()
+    }
 
     @Query("SELECT * FROM playlists ORDER BY createdAt DESC")
     fun observePlaylists(): Flow<List<PlaylistEntity>>
