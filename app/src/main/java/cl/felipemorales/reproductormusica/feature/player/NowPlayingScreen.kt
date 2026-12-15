@@ -296,8 +296,7 @@ fun NowPlayingScreen(controller: MediaController?, viewModel: LibraryViewModel, 
                     })
                 }
                 IconButton(onClick = { showDeleteConfirmation = true }, enabled = currentSong != null) {
-                    Text("⌫", color = PlayerTextSecondary, style = MaterialTheme.typography.titleLarge,
-                        modifier = Modifier.semantics { contentDescription = "Eliminar archivo del teléfono" })
+                    TrashGlyph(Modifier.size(21.dp).semantics { contentDescription = "Eliminar archivo del teléfono" })
                 }
             }
 
@@ -523,6 +522,25 @@ fun NowPlayingScreen(controller: MediaController?, viewModel: LibraryViewModel, 
             containerColor = PlayerBackground,
             shape = RoundedCornerShape(24.dp)
         )
+    }
+}
+
+@Composable
+private fun TrashGlyph(modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val color = PlayerTextSecondary
+        val stroke = 1.9.dp.toPx()
+        drawRoundRect(
+            color = color,
+            topLeft = androidx.compose.ui.geometry.Offset(size.width * 0.24f, size.height * 0.30f),
+            size = androidx.compose.ui.geometry.Size(size.width * 0.52f, size.height * 0.60f),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(2.dp.toPx()),
+            style = Stroke(width = stroke)
+        )
+        drawLine(color, androidx.compose.ui.geometry.Offset(size.width * 0.16f, size.height * 0.24f), androidx.compose.ui.geometry.Offset(size.width * 0.84f, size.height * 0.24f), stroke, StrokeCap.Round)
+        drawLine(color, androidx.compose.ui.geometry.Offset(size.width * 0.40f, size.height * 0.14f), androidx.compose.ui.geometry.Offset(size.width * 0.60f, size.height * 0.14f), stroke, StrokeCap.Round)
+        drawLine(color, androidx.compose.ui.geometry.Offset(size.width * 0.43f, size.height * 0.42f), androidx.compose.ui.geometry.Offset(size.width * 0.43f, size.height * 0.76f), stroke, StrokeCap.Round)
+        drawLine(color, androidx.compose.ui.geometry.Offset(size.width * 0.57f, size.height * 0.42f), androidx.compose.ui.geometry.Offset(size.width * 0.57f, size.height * 0.76f), stroke, StrokeCap.Round)
     }
 }
 
