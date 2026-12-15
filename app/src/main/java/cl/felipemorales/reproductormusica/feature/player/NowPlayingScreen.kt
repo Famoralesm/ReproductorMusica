@@ -66,6 +66,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
@@ -301,6 +302,7 @@ fun NowPlayingScreen(controller: MediaController?, viewModel: LibraryViewModel, 
                         title,
                         color = PlayerTextPrimary,
                         style = MaterialTheme.typography.titleMedium.copy(
+                            fontSize = (MaterialTheme.typography.titleMedium.fontSize.value + 2f).sp,
                             shadow = Shadow(PlayerPrimary.copy(alpha = 0.82f), Offset.Zero, 13f)
                         ),
                         fontWeight = FontWeight.Bold,
@@ -554,7 +556,8 @@ fun NowPlayingScreen(controller: MediaController?, viewModel: LibraryViewModel, 
                     Text("Cancelar", color = PlayerTextSecondary)
                 }
             },
-            containerColor = PlayerBackground,
+            containerColor = Color.Transparent,
+            tonalElevation = 0.dp,
             shape = RoundedCornerShape(24.dp)
         )
     }
@@ -594,17 +597,35 @@ private fun HeartGlyph(selected: Boolean, modifier: Modifier = Modifier) {
             close()
         }
         if (selected) {
-            drawPath(
-                heart,
-                PlayerPrimary.copy(alpha = 0.78f),
-                style = Stroke(width = 5.dp.toPx(), cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)
-            )
+            // Mismo tratamiento que la barra: halo difuminado, núcleo degradado y filo blanco.
             drawPath(heart, VibraGradient)
-            drawPath(
-                heart,
-                Color.White.copy(alpha = 0.72f),
-                style = Stroke(width = 0.9.dp.toPx(), cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)
-            )
+            drawIntoCanvas { canvas ->
+                val glowPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                    color = PlayerPrimary.toArgb()
+                    style = android.graphics.Paint.Style.STROKE
+                    strokeWidth = 10.dp.toPx()
+                    strokeCap = android.graphics.Paint.Cap.ROUND
+                    strokeJoin = android.graphics.Paint.Join.ROUND
+                    maskFilter = android.graphics.BlurMaskFilter(
+                        8.dp.toPx(),
+                        android.graphics.BlurMaskFilter.Blur.NORMAL
+                    )
+                }
+                canvas.nativeCanvas.drawPath(heart.asAndroidPath(), glowPaint)
+                glowPaint.maskFilter = null
+                glowPaint.strokeWidth = 3.6.dp.toPx()
+                glowPaint.shader = android.graphics.LinearGradient(
+                    0f, 0f, size.width, size.height,
+                    intArrayOf(PlayerPrimary.toArgb(), PlayerAccentViolet.toArgb()),
+                    null,
+                    android.graphics.Shader.TileMode.CLAMP
+                )
+                canvas.nativeCanvas.drawPath(heart.asAndroidPath(), glowPaint)
+                glowPaint.shader = null
+                glowPaint.color = android.graphics.Color.WHITE
+                glowPaint.strokeWidth = 1.1.dp.toPx()
+                canvas.nativeCanvas.drawPath(heart.asAndroidPath(), glowPaint)
+            }
         } else {
             drawPath(heart, PlayerTextSecondary, style = Stroke(width = 2.2.dp.toPx(), cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
         }
