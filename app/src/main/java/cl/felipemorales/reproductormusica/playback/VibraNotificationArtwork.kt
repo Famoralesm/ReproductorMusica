@@ -1,0 +1,73 @@
+package cl.felipemorales.reproductormusica.playback
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Rect
+import android.graphics.RectF
+import android.graphics.Shader
+import androidx.compose.ui.graphics.toArgb
+import cl.felipemorales.reproductormusica.ui.theme.VibraTheme
+import java.io.ByteArrayOutputStream
+
+/** Carátula alternativa local para la notificación multimedia. */
+internal object VibraNotificationArtwork {
+    private const val SIZE = 512
+
+    fun create(context: Context, theme: VibraTheme, imageIndex: Int): ByteArray {
+        val resourceId = theme.images[imageIndex.coerceIn(theme.images.indices)]
+        val source = BitmapFactory.decodeResource(context.resources, resourceId)
+            ?: error("No se pudo decodificar el fondo del tema")
+        val output = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(output)
+
+        val scale = maxOf(SIZE.toFloat() / source.width, SIZE.toFloat() / source.height)
+        val scaledWidth = (source.width * scale).toInt()
+        val scaledHeight = (source.height * scale).toInt()
+        val left = (SIZE - scaledWidth) / 2
+        val top = (SIZE - scaledHeight) / 2
+        canvas.drawBitmap(
+            source, null, Rect(left, top, left + scaledWidth, top + scaledHeight),
+            Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+        )
+        source.recycle()
+
+        val overlay = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = LinearGradient(
+                0f, SIZE * 0.55f, 0f, SIZE.toFloat(),
+                intArrayOf(0x00000000, 0xCC050713.toInt()), null, Shader.TileMode.CLAMP
+            )
+        }
+        canvas.drawRect(0f, 0f, SIZE.toFloat(), SIZE.toFloat(), overlay)
+
+        val border = RectF(15f, 15f, SIZE - 15f, SIZE - 15f)
+        val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = 13f
+            shader = LinearGradient(
+                0f, 0f, SIZE.toFloat(), SIZE.toFloat(),
+                theme.primary.toArgb(), theme.accent.toArgb(), Shader.TileMode.CLAMP
+            )
+            setShadowLayer(18f, 0f, 0f, theme.primary.toArgb())
+        }
+        canvas.drawRoundRect(border, 42f, 42f, borderPaint)
+
+        val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = android.graphics.Color.WHITE
+            textSize = 43f
+            typeface = android.graphics.Typeface.create("sans-serif-black", android.graphics.Typeface.BOLD)
+            setShadowLayer(12f, 0f, 0f, theme.accent.toArgb())
+        }
+        val title = "VibraLibre"
+        canvas.drawText(title, (SIZE - titlePaint.measureText(title)) / 2f, SIZE - 48f, titlePaint)
+
+        return ByteArrayOutputStream().use { stream ->
+            output.compress(Bitmap.CompressFormat.JPEG, 88, stream)
+            output.recycle()
+            stream.toByteArray()
+        }
+    }
+}

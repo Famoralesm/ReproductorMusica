@@ -57,6 +57,15 @@ object VibraThemeState {
             .putString(KEY_THEME, theme.name).apply()
     }
 
+    /**
+     * Índice sincronizado con el reloj para que el fondo de la UI y el
+     * artwork alternativo de la notificación compartan la misma secuencia.
+     */
+    fun imageIndexAt(nowMillis: Long = System.currentTimeMillis()): Int {
+        val intervalMs = transitionSeconds.coerceIn(10, 120) * 1_000L
+        return ((nowMillis / intervalMs) % selectedTheme.images.size).toInt()
+    }
+
     fun setTransitionSeconds(context: Context, seconds: Int) {
         transitionSeconds = seconds.coerceIn(10, 120)
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()

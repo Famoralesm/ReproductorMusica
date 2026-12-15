@@ -27,14 +27,16 @@ import kotlinx.coroutines.delay
 fun VibraLibreBackground(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
     val theme = VibraThemeState.selectedTheme
     val intervalSeconds = VibraThemeState.transitionSeconds
-    var imageIndex by remember(theme) { mutableIntStateOf(0) }
+    var imageIndex by remember(theme, intervalSeconds) { mutableIntStateOf(VibraThemeState.imageIndexAt()) }
     val images = theme.images
 
     LaunchedEffect(theme, intervalSeconds) {
-        imageIndex = 0
         while (images.size > 1) {
-            delay(intervalSeconds * 1000L)
-            imageIndex = (imageIndex + 1) % images.size
+            imageIndex = VibraThemeState.imageIndexAt()
+            val intervalMs = intervalSeconds * 1_000L
+            val now = System.currentTimeMillis()
+            val nextBoundary = ((now / intervalMs) + 1L) * intervalMs
+            delay((nextBoundary - now).coerceAtLeast(250L))
         }
     }
 

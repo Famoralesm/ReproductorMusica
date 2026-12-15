@@ -8,8 +8,14 @@ import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import kotlin.math.min
 
 /**
@@ -40,6 +46,28 @@ class PlaybackService : MediaSessionService() {
     private var tickerScheduled = false
     private var outgoingMediaIndex = C.INDEX_UNSET
     private lateinit var playbackPreferences: android.content.SharedPreferences
+    private lateinit var themePreferences: android.content.SharedPreferences
+    private val artworkScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var notificationArtworkBaseMetadata: androidx.media3.common.MediaMetadata? = null
+    private var notificationArtworkKey: String? = null
+
+    private val notificationArtworkTicker = object : Runnable {
+        override fun run() {
+            refreshNotificationArtwork()
+            val interval = themePreferences.getInt("background_transition_seconds", 20).coerceIn(10, 120)
+            val now = System.currentTimeMillis()
+            val nextBoundary = ((now / (interval * 1_000L)) + 1L) * interval * 1_000L
+            mainHandler.postDelayed(this, (nextBoundary - now).coerceAtLeast(250L))
+        }
+    }
+
+    private val themePreferencesListener =
+        android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == "selected_theme" || key == "background_transition_seconds") {
+                notificationArtworkKey = null
+                refreshNotificationArtwork()
+            }
+        }
 
     private val preferencesListener =
         android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
@@ -98,6 +126,9 @@ class PlaybackService : MediaSessionService() {
         }
 
         override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) {
+            notificationArtworkBaseMetadata = mediaItem?.mediaMetadata
+            notificationArtworkKey = null
+            refreshNotificationArtwork()
             if ((crossfadePrepared || crossfadeInProgress) &&
                 activePlayer.currentMediaItemIndex != outgoingMediaIndex
             ) cancelCrossfade()
@@ -142,11 +173,67 @@ class PlaybackService : MediaSessionService() {
         standbyPlayer = createPlayer(standbyAudioSessionId, handleAudioFocus = false)
         activePlayer.addListener(playerListener)
         standbyPlayer.addListener(standbyListener)
+        val notificationProvider = DefaultMediaNotificationProvider(this).apply {
+            setSmallIcon(R.drawable.vibralibre_icon_neon)
+        }
+        setMediaNotificationProvider(notificationProvider)
         mediaSession = MediaSession.Builder(this, activePlayer).build()
+        themePreferences = getSharedPreferences("vibra_theme_preferences", MODE_PRIVATE)
+        themePreferences.registerOnSharedPreferenceChangeListener(themePreferencesListener)
+        mainHandler.post(notificationArtworkTicker)
 
         crossfadeDurationMs = CrossfadePreferences.read(this) * 1_000L
         playbackPreferences = CrossfadePreferences.observe(this, preferencesListener)
         PlaybackAudioSession.publish(activeAudioSessionId)
+    }
+
+    /**
+     * Media3 controla la notificación del sistema. Para pistas sin portada,
+     * inyectamos artwork local con el fondo del tema y marca VibraLibre.
+     * Las portadas reales siempre tienen prioridad.
+     */
+    private fun refreshNotificationArtwork() {
+        if (!::themePreferences.isInitialized || !::activePlayer.isInitialized) return
+        val item = activePlayer.currentMediaItem ?: return
+        val baseMetadata = notificationArtworkBaseMetadata ?: item.mediaMetadata.also {
+            notificationArtworkBaseMetadata = it
+        }
+        if (baseMetadata.artworkUri != null || baseMetadata.artworkData != null) {
+            notificationArtworkKey = null
+            return
+        }
+
+        val themeName = themePreferences.getString("selected_theme", "GALAXY") ?: "GALAXY"
+        val theme = runCatching {
+            cl.felipemorales.reproductormusica.ui.theme.VibraTheme.valueOf(themeName)
+        }.getOrDefault(cl.felipemorales.reproductormusica.ui.theme.VibraTheme.GALAXY)
+        val interval = themePreferences.getInt("background_transition_seconds", 20).coerceIn(10, 120)
+        val imageIndex = ((System.currentTimeMillis() / (interval * 1_000L)) % theme.images.size).toInt()
+        val key = "${item.mediaId}:${theme.name}:$imageIndex"
+        if (notificationArtworkKey == key) return
+        notificationArtworkKey = key
+
+        artworkScope.launch {
+            val artworkData = runCatching {
+                VibraNotificationArtwork.create(this@PlaybackService, theme, imageIndex)
+            }.getOrNull()
+            mainHandler.post {
+                if (artworkData == null) {
+                    if (notificationArtworkKey == key) notificationArtworkKey = null
+                    return@post
+                }
+                val currentItem = activePlayer.currentMediaItem
+                if (currentItem?.mediaId != item.mediaId || notificationArtworkKey != key) return@post
+                val decoratedMetadata = baseMetadata.buildUpon()
+                    .setArtworkData(artworkData, androidx.media3.common.MediaMetadata.PICTURE_TYPE_FRONT_COVER)
+                    .build()
+                val decoratedItem = currentItem.buildUpon().setMediaMetadata(decoratedMetadata).build()
+                val currentIndex = activePlayer.currentMediaItemIndex
+                if (currentIndex != C.INDEX_UNSET) {
+                    activePlayer.replaceMediaItem(currentIndex, decoratedItem)
+                }
+            }
+        }
     }
 
     private fun scheduleCrossfadeTicker() {
@@ -244,6 +331,9 @@ class PlaybackService : MediaSessionService() {
         activePlayer.addListener(playerListener)
         standbyPlayer.addListener(standbyListener)
         mediaSession?.setPlayer(activePlayer)
+        notificationArtworkBaseMetadata = activePlayer.currentMediaItem?.mediaMetadata
+        notificationArtworkKey = null
+        refreshNotificationArtwork()
         standbyPlayer.volume = 1f
         standbyPlayer.setAudioAttributes(AudioAttributes.DEFAULT, false)
         standbyPlayer.stop()
@@ -284,6 +374,11 @@ class PlaybackService : MediaSessionService() {
         mainHandler.removeCallbacksAndMessages(null)
         tickerScheduled = false
         playbackPreferences.unregisterOnSharedPreferenceChangeListener(preferencesListener)
+        if (::themePreferences.isInitialized) {
+            themePreferences.unregisterOnSharedPreferenceChangeListener(themePreferencesListener)
+        }
+        mainHandler.removeCallbacks(notificationArtworkTicker)
+        artworkScope.cancel()
         mediaSession?.release()
         mediaSession = null
         activePlayer.removeListener(playerListener)
