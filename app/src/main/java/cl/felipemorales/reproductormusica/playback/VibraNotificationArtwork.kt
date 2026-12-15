@@ -69,22 +69,38 @@ internal object VibraNotificationArtwork {
         canvas.drawRoundRect(border, 54f, 54f, glowPaint)
         canvas.drawRoundRect(border, 54f, 54f, borderPaint)
 
-        val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = android.graphics.Color.WHITE
-            textSize = 43f
-            typeface = android.graphics.Typeface.create("sans-serif-black", android.graphics.Typeface.BOLD)
-            setShadowLayer(12f, 0f, 0f, theme.accent.toArgb())
+        // Franja oscura para que el nombre de la app siga legible al reducirse
+        // la carátula dentro de la notificación multimedia.
+        val namePanel = RectF(54f, 414f, SIZE - 54f, 486f)
+        val panelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0xCC050713.toInt()
+            style = Paint.Style.FILL
         }
-        val title = "VibraLibre"
-        val titleX = (SIZE - titlePaint.measureText(title)) / 2f
-        val titleY = SIZE - 48f
-        val markPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = android.graphics.Color.WHITE
-            textSize = 52f
-            typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
+        canvas.drawRoundRect(namePanel, 30f, 30f, panelPaint)
+        val panelBorder = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = theme.primary.toArgb()
+            style = Paint.Style.STROKE
+            strokeWidth = 3f
             setShadowLayer(14f, 0f, 0f, theme.primary.toArgb())
         }
-        canvas.drawText("♫", titleX - 58f, titleY, markPaint)
+        canvas.drawRoundRect(namePanel, 30f, 30f, panelBorder)
+
+        val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = android.graphics.Color.WHITE
+            textSize = 54f
+            typeface = android.graphics.Typeface.create("sans-serif-black", android.graphics.Typeface.BOLD)
+            setShadowLayer(14f, 0f, 0f, theme.accent.toArgb())
+        }
+        val title = "VibraLibre"
+        val titleX = (SIZE - titlePaint.measureText(title)) / 2f + 20f
+        val titleY = 465f
+        val markPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = android.graphics.Color.WHITE
+            textSize = 58f
+            typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
+            setShadowLayer(16f, 0f, 0f, theme.primary.toArgb())
+        }
+        canvas.drawText("♫", titleX - 62f, titleY, markPaint)
         canvas.drawText(title, titleX, titleY, titlePaint)
 
         return ByteArrayOutputStream().use { stream ->
