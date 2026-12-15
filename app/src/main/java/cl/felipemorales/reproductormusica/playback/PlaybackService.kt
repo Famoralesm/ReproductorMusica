@@ -1,5 +1,6 @@
 package cl.felipemorales.reproductormusica.playback
 
+import cl.felipemorales.reproductormusica.R
 import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
