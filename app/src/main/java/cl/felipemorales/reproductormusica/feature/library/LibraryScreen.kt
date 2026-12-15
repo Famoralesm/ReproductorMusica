@@ -149,7 +149,7 @@ fun LibraryScreen(
             snapshotFlow {
                 selectedSection to listState.layoutInfo.totalItemsCount
             }.first { (section, itemCount) ->
-                section == LibrarySection.SONGS && itemCount > targetLazyIndex
+                section == LibrarySection.SONGS && itemCount == uiState.songs.size + 3
             }
             listState.animateScrollToItem(targetLazyIndex)
         }
