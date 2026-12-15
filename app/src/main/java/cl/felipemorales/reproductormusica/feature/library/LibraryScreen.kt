@@ -753,7 +753,7 @@ private fun AudioRow(
     ) {
         AlbumArtwork(artworkUri, leadingSymbol)
         Column(modifier = Modifier.weight(1f)) {
-            Text(title, color = PlayerTextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
+            Text(title, color = if (selected) PlayerPrimary else PlayerTextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Bold)
             Text(subtitle, color = PlayerTextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall)
         }
         if (duration != null) Text(duration, color = PlayerTextSecondary, style = MaterialTheme.typography.labelSmall)
