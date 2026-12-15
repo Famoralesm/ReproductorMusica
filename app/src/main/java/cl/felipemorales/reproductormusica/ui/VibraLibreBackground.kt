@@ -63,10 +63,10 @@ fun VibraLibreBackground(modifier: Modifier = Modifier, content: @Composable Box
             Modifier.fillMaxSize().background(
                 Brush.verticalGradient(
                     listOf(
-                        PlayerBackground.copy(alpha = 0.76f),
-                        PlayerBackgroundViolet.copy(alpha = 0.48f),
-                        Color(0x66030611),
-                        PlayerBackground.copy(alpha = 0.82f)
+                        PlayerBackground.copy(alpha = 0.30f),
+                        PlayerBackgroundViolet.copy(alpha = 0.16f),
+                        Color(0x33030611),
+                        PlayerBackground.copy(alpha = 0.38f)
                     )
                 )
             )
