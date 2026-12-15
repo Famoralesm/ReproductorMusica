@@ -162,8 +162,7 @@ fun LibraryScreen(
         val targetIndex = visibleSongs.indexOfFirst { it.id == focusSongId }
         if (targetIndex < 0) return@LaunchedEffect
 
-        // La lista contiene tres elementos fijos antes de las canciones:
-        // cabecera, resumen y selector de secciones.
+        // El menú de secciones y el buscador también ocupan posiciones en la lista.
         snapshotFlow { listState.layoutInfo.totalItemsCount }
             .first { itemCount -> itemCount >= visibleSongs.size + 4 }
 
