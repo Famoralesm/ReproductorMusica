@@ -46,6 +46,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -77,6 +78,7 @@ import cl.felipemorales.reproductormusica.ui.VibraLibreBackground
 import cl.felipemorales.reproductormusica.ui.vibraMenuSurface
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.first
 import cl.felipemorales.reproductormusica.data.local.FavoriteEntity
 import cl.felipemorales.reproductormusica.data.local.PlaylistEntity
 import cl.felipemorales.reproductormusica.data.local.PlaylistTrackEntity
@@ -136,14 +138,20 @@ fun LibraryScreen(
     var selectedAlbumId by rememberSaveable { mutableStateOf<Long?>(null) }
     var selectedFolderId by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedGenreId by rememberSaveable { mutableStateOf<Long?>(null) }
-    LaunchedEffect(focusSongId, uiState.songs) {
+    LaunchedEffect(focusSongId, uiState.songs, selectedSection, uiState.isLoading, hasPermission) {
         val targetIndex = uiState.songs.indexOfFirst { it.id == focusSongId }
-        if (focusSongId != null && targetIndex >= 0) {
-            selectedSection = LibrarySection.SONGS
-            // Espera a que Compose reconstruya la sección de canciones antes de calcular
-            // la posición del elemento dentro de LazyColumn.
-            androidx.compose.runtime.withFrameNanos { it }
-            listState.animateScrollToItem(3 + targetIndex)
+        if (focusSongId != null && targetIndex >= 0 && hasPermission && !uiState.isLoading) {
+            if (selectedSection != LibrarySection.SONGS) {
+                selectedSection = LibrarySection.SONGS
+            }
+            val targetLazyIndex = 3 + targetIndex
+            // Espera a que LazyColumn haya aplicado la sección SONGS y sus elementos.
+            snapshotFlow {
+                selectedSection to listState.layoutInfo.totalItemsCount
+            }.first { (section, itemCount) ->
+                section == LibrarySection.SONGS && itemCount > targetLazyIndex
+            }
+            listState.animateScrollToItem(targetLazyIndex)
         }
     }
     LaunchedEffect(selectedSection) {
