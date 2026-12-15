@@ -93,11 +93,16 @@ fun LibraryScreen(
     focusSongId: Long? = null
 ) {
     val context = LocalContext.current
+    val libraryPreferences = remember(context) {
+        context.getSharedPreferences("vibralibre_library_state", android.content.Context.MODE_PRIVATE)
+    }
     val listState = rememberLazyListState()
     val uiState by viewModel.uiState.collectAsState()
     val favoriteSongs by viewModel.favoriteSongs.collectAsState()
     val playlists by viewModel.playlists.collectAsState()
-    var selectedPlaylistId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var selectedPlaylistId by rememberSaveable {
+        mutableStateOf(libraryPreferences.getLong("selected_playlist_id", -1L).takeIf { it > 0L })
+    }
     var addingSongs by rememberSaveable { mutableStateOf(false) }
     var showPlaylistEditor by rememberSaveable { mutableStateOf(false) }
     var editingPlaylistId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -108,7 +113,24 @@ fun LibraryScreen(
     }
     val playlistTracks by playlistTracksFlow.collectAsState(initial = emptyList())
     var hasPermission by remember { mutableStateOf(hasAudioPermission(context)) }
-    var selectedSection by rememberSaveable { mutableStateOf(LibrarySection.SONGS) }
+    var selectedSection by rememberSaveable {
+        mutableStateOf(
+            runCatching {
+                LibrarySection.valueOf(libraryPreferences.getString("selected_section", LibrarySection.SONGS.name) ?: LibrarySection.SONGS.name)
+            }.getOrDefault(LibrarySection.SONGS)
+        )
+    }
+    LaunchedEffect(selectedPlaylistId) {
+        libraryPreferences.edit().putLong("selected_playlist_id", selectedPlaylistId ?: -1L).apply()
+    }
+    LaunchedEffect(selectedSection) {
+        libraryPreferences.edit().putString("selected_section", selectedSection.name).apply()
+    }
+    LaunchedEffect(playlists, selectedPlaylistId) {
+        if (selectedPlaylistId != null && playlists.isNotEmpty() && playlists.none { it.playlistId == selectedPlaylistId }) {
+            selectedPlaylistId = null
+        }
+    }
     var selectedArtistName by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedArtistAlbum by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedAlbumId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -118,6 +140,9 @@ fun LibraryScreen(
         val targetIndex = uiState.songs.indexOfFirst { it.id == focusSongId }
         if (focusSongId != null && targetIndex >= 0) {
             selectedSection = LibrarySection.SONGS
+            // Espera a que Compose reconstruya la sección de canciones antes de calcular
+            // la posición del elemento dentro de LazyColumn.
+            androidx.compose.runtime.withFrameNanos { }
             listState.animateScrollToItem(3 + targetIndex)
         }
     }
