@@ -13,6 +13,7 @@ class MusicLibraryRepository(
 
     suspend fun addFavorite(song: FavoriteEntity) = dao.addFavorite(song)
     suspend fun removeFavorite(songId: Long) = dao.removeFavorite(songId)
+    suspend fun removeSongFromAllPlaylists(songId: Long) = dao.removeSongFromAllPlaylists(songId)
 
     suspend fun createPlaylist(name: String): Long {
         require(name.isNotBlank()) { "El nombre de la playlist no puede estar vacío." }
