@@ -315,21 +315,23 @@ fun NowPlayingScreen(controller: MediaController?, viewModel: LibraryViewModel, 
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                IconButton(
-                    modifier = Modifier.size(38.dp),
-                    onClick = { currentSong?.let(viewModel::toggleFavorite) },
-                    enabled = currentSong != null
-                ) {
-                    HeartGlyph(selected = isFavorite, modifier = Modifier.size(22.dp).semantics {
+                Box(
+                    Modifier.size(38.dp).clickable(enabled = currentSong != null) {
+                        currentSong?.let(viewModel::toggleFavorite)
+                    }.semantics {
                         contentDescription = if (isFavorite) "Quitar de favoritos" else "Agregar a favoritos"
-                    })
-                }
-                IconButton(
-                    modifier = Modifier.size(38.dp),
-                    onClick = { showDeleteConfirmation = true },
-                    enabled = currentSong != null
+                    },
+                    contentAlignment = Alignment.Center
                 ) {
-                    TrashGlyph(Modifier.size(18.dp).semantics { contentDescription = "Eliminar archivo del teléfono" })
+                    HeartGlyph(selected = isFavorite, modifier = Modifier.size(22.dp))
+                }
+                Box(
+                    Modifier.size(38.dp).clickable(enabled = currentSong != null) {
+                        showDeleteConfirmation = true
+                    }.semantics { contentDescription = "Eliminar archivo del teléfono" },
+                    contentAlignment = Alignment.Center
+                ) {
+                    TrashGlyph(Modifier.size(18.dp))
                 }
             }
 
@@ -592,6 +594,11 @@ private fun HeartGlyph(selected: Boolean, modifier: Modifier = Modifier) {
             close()
         }
         if (selected) {
+            drawPath(
+                heart,
+                PlayerPrimary.copy(alpha = 0.78f),
+                style = Stroke(width = 5.dp.toPx(), cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)
+            )
             drawPath(heart, VibraGradient)
             drawPath(
                 heart,
