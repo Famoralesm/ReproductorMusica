@@ -1,6 +1,10 @@
 package cl.felipemorales.reproductormusica.feature.player
 
 import android.Manifest
+import android.app.Activity
+import android.app.RecoverableSecurityException
+import android.os.Build
+import android.provider.MediaStore
 import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
 import android.media.audiofx.Visualizer
@@ -42,6 +46,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.result.IntentSenderRequest
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -85,13 +90,14 @@ import cl.felipemorales.reproductormusica.ui.vibraMenuSurface
 import cl.felipemorales.reproductormusica.playback.PlaybackAudioSession
 import cl.felipemorales.reproductormusica.playback.CrossfadePreferences
 import cl.felipemorales.reproductormusica.feature.library.LibraryViewModel
+import cl.felipemorales.reproductormusica.feature.library.AudioItem
 import kotlin.math.hypot
 
 private val VibraGradient
     get() = Brush.linearGradient(listOf(PlayerPrimary, PlayerAccentViolet))
 
 @Composable
-fun NowPlayingScreen(controller: MediaController?, viewModel: LibraryViewModel, onBack: () -> Unit) {
+fun NowPlayingScreen(controller: MediaController?, viewModel: LibraryViewModel, onBack: () -> Unit, onOpenLibraryAtSong: (Long) -> Unit) {
     val libraryState by viewModel.uiState.collectAsState()
     val favoriteSongs by viewModel.favoriteSongs.collectAsState()
     var position by remember { mutableFloatStateOf(0f) }
@@ -109,8 +115,61 @@ fun NowPlayingScreen(controller: MediaController?, viewModel: LibraryViewModel, 
     var speedMenuExpanded by remember { mutableStateOf(false) }
     var crossfadeMenuExpanded by remember { mutableStateOf(false) }
     var showThemeSettings by remember { mutableStateOf(false) }
+    var showDeleteConfirmation by remember { mutableStateOf(false) }
+    var pendingDeleteSong by remember { mutableStateOf<AudioItem?>(null) }
 
     val context = LocalContext.current
+    fun finishSongDeletion(song: AudioItem) {
+        controller?.let { player ->
+            val index = (0 until player.mediaItemCount).firstOrNull {
+                player.getMediaItemAt(it).mediaId == song.id.toString()
+            }
+            if (index != null) player.removeMediaItem(index)
+        }
+        viewModel.refreshLibrary()
+        pendingDeleteSong = null
+    }
+    val deleteRequestLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartIntentSenderForResult()
+    ) { result ->
+        val song = pendingDeleteSong
+        if (result.resultCode == Activity.RESULT_OK && song != null) finishSongDeletion(song)
+        else pendingDeleteSong = null
+    }
+    val legacyDeletePermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        val song = pendingDeleteSong
+        if (granted && song != null) {
+            val deleted = runCatching { context.contentResolver.delete(song.contentUri, null, null) }.getOrDefault(0)
+            if (deleted > 0) finishSongDeletion(song) else pendingDeleteSong = null
+        } else pendingDeleteSong = null
+    }
+    fun deleteLegacySong(song: AudioItem) {
+        runCatching { context.contentResolver.delete(song.contentUri, null, null) }
+            .onSuccess { deleted -> if (deleted > 0) finishSongDeletion(song) else pendingDeleteSong = null }
+            .onFailure { error ->
+                if (Build.VERSION.SDK_INT == Build.VERSION_CODES.Q && error is RecoverableSecurityException) {
+                    pendingDeleteSong = song
+                    deleteRequestLauncher.launch(IntentSenderRequest.Builder(error.userAction.actionIntent.intentSender).build())
+                } else {
+                    pendingDeleteSong = null
+                }
+            }
+    }
+    fun requestSongDeletion(song: AudioItem) {
+        pendingDeleteSong = song
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val request = MediaStore.createDeleteRequest(context.contentResolver, listOf(song.contentUri))
+            deleteRequestLauncher.launch(IntentSenderRequest.Builder(request.intentSender).build())
+        } else if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED
+        ) {
+            legacyDeletePermissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+        } else {
+            deleteLegacySong(song)
+        }
+    }
     var crossfadeSeconds by remember { mutableStateOf(CrossfadePreferences.read(context)) }
     val playbackPreferences = remember(context) {
         context.getSharedPreferences(CrossfadePreferences.FILE_NAME, android.content.Context.MODE_PRIVATE)
@@ -231,12 +290,13 @@ fun NowPlayingScreen(controller: MediaController?, viewModel: LibraryViewModel, 
                     Text(artist, color = PlayerTextSecondary, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 IconButton(onClick = { currentSong?.let(viewModel::toggleFavorite) }, enabled = currentSong != null) {
-                    Text(
-                        if (isFavorite) "♥" else "♡",
-                        color = if (isFavorite) PlayerPrimary else PlayerTextSecondary,
-                        style = MaterialTheme.typography.headlineMedium,
-                        modifier = Modifier.semantics { contentDescription = if (isFavorite) "Quitar de favoritos" else "Agregar a favoritos" }
-                    )
+                    HeartGlyph(selected = isFavorite, modifier = Modifier.size(25.dp).semantics {
+                        contentDescription = if (isFavorite) "Quitar de favoritos" else "Agregar a favoritos"
+                    })
+                }
+                IconButton(onClick = { showDeleteConfirmation = true }, enabled = currentSong != null) {
+                    Text("⌫", color = PlayerTextSecondary, style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.semantics { contentDescription = "Eliminar archivo del teléfono" })
                 }
             }
 
@@ -260,7 +320,7 @@ fun NowPlayingScreen(controller: MediaController?, viewModel: LibraryViewModel, 
                         color = if (shuffle) PlayerPrimary.copy(alpha = 0.22f) else PlayerSurface.copy(alpha = 0.28f),
                         border = androidx.compose.foundation.BorderStroke(1.5.dp, VibraGradient)
                     ) {
-                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Box(Modifier.fillMaxSize().offset(y = (-2).dp), contentAlignment = Alignment.Center) {
                             Text("⇄", color = if (shuffle) PlayerPrimary else PlayerTextSecondary, style = MaterialTheme.typography.titleLarge)
                         }
                     }
@@ -322,7 +382,7 @@ fun NowPlayingScreen(controller: MediaController?, viewModel: LibraryViewModel, 
                         color = if (repeatMode == Player.REPEAT_MODE_OFF) PlayerSurface.copy(alpha = 0.28f) else PlayerPrimary.copy(alpha = 0.20f),
                         border = androidx.compose.foundation.BorderStroke(1.5.dp, VibraGradient)
                     ) {
-                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Box(Modifier.fillMaxSize().offset(y = (-2).dp), contentAlignment = Alignment.Center) {
                             Text(
                                 if (repeatMode == Player.REPEAT_MODE_ONE) "↻¹" else "↻",
                                 color = if (repeatMode == Player.REPEAT_MODE_OFF) PlayerTextSecondary else PlayerPrimary,
@@ -429,8 +489,8 @@ fun NowPlayingScreen(controller: MediaController?, viewModel: LibraryViewModel, 
                     selected = visualizerEnabled
                 )
                 GradientActionIcon(
-                    "Volver a la biblioteca y a tu selección actual",
-                    onBack,
+                    "Ir a la biblioteca y destacar la canción actual",
+                    { currentSongId?.let(onOpenLibraryAtSong) ?: onBack() },
                     GradientIconKind.QUEUE
                 )
             }
@@ -438,6 +498,50 @@ fun NowPlayingScreen(controller: MediaController?, viewModel: LibraryViewModel, 
         }
     }
     if (showThemeSettings) ThemeSettingsDialog(onDismiss = { showThemeSettings = false })
+    if (showDeleteConfirmation && currentSong != null) {
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirmation = false },
+            title = { Text("Eliminar archivo del teléfono", color = PlayerTextPrimary) },
+            text = {
+                Text(
+                    "Se eliminará \"" + currentSong.title + "\" del almacenamiento del dispositivo. No solo se quitará de VibraLibre. Android solicitará autorización antes de borrar el archivo.",
+                    color = PlayerTextSecondary
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showDeleteConfirmation = false
+                    requestSongDeletion(currentSong)
+                }) { Text("Eliminar archivo", color = PlayerPrimary) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteConfirmation = false }) {
+                    Text("Cancelar", color = PlayerTextSecondary)
+                }
+            },
+            containerColor = PlayerBackground,
+            shape = RoundedCornerShape(24.dp)
+        )
+    }
+}
+
+@Composable
+private fun HeartGlyph(selected: Boolean, modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val inset = if (selected) size.minDimension * 0.08f else 0f
+        val w = size.width - inset * 2f
+        val h = size.height - inset * 2f
+        val heart = Path().apply {
+            moveTo(inset + w * 0.5f, inset + h * 0.88f)
+            cubicTo(inset + w * 0.40f, inset + h * 0.80f, inset + w * 0.08f, inset + h * 0.57f, inset + w * 0.08f, inset + h * 0.32f)
+            cubicTo(inset + w * 0.08f, inset + h * 0.08f, inset + w * 0.37f, inset + h * 0.02f, inset + w * 0.5f, inset + h * 0.25f)
+            cubicTo(inset + w * 0.63f, inset + h * 0.02f, inset + w * 0.92f, inset + h * 0.08f, inset + w * 0.92f, inset + h * 0.32f)
+            cubicTo(inset + w * 0.92f, inset + h * 0.57f, inset + w * 0.60f, inset + h * 0.80f, inset + w * 0.5f, inset + h * 0.88f)
+            close()
+        }
+        if (selected) drawPath(heart, PlayerPrimary)
+        else drawPath(heart, PlayerTextSecondary, style = Stroke(width = 2.2.dp.toPx(), cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+    }
 }
 
 @Composable
