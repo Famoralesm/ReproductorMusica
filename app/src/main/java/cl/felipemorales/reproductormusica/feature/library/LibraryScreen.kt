@@ -99,6 +99,7 @@ fun LibraryScreen(
         context.getSharedPreferences("vibralibre_library_state", android.content.Context.MODE_PRIVATE)
     }
     val listState = rememberLazyListState()
+    val density = androidx.compose.ui.platform.LocalDensity.current
     val uiState by viewModel.uiState.collectAsState()
     val favoriteSongs by viewModel.favoriteSongs.collectAsState()
     val playlists by viewModel.playlists.collectAsState()
@@ -158,7 +159,7 @@ fun LibraryScreen(
 
         val targetLazyIndex = (3 + targetIndex).coerceAtMost(listState.layoutInfo.totalItemsCount - 1)
         val viewportHeight = (listState.layoutInfo.viewportEndOffset - listState.layoutInfo.viewportStartOffset)
-        val estimatedSongHeight = with(androidx.compose.ui.platform.LocalDensity.current) { 84.dp.roundToPx() }
+        val estimatedSongHeight = with(density) { 84.dp.roundToPx() }
         val centerOffset = ((viewportHeight - estimatedSongHeight) / 2).coerceAtLeast(0)
         listState.animateScrollToItem(targetLazyIndex, scrollOffset = -centerOffset)
     }
