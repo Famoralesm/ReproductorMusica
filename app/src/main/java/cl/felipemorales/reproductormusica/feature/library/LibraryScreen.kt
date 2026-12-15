@@ -142,7 +142,7 @@ fun LibraryScreen(
             selectedSection = LibrarySection.SONGS
             // Espera a que Compose reconstruya la sección de canciones antes de calcular
             // la posición del elemento dentro de LazyColumn.
-            androidx.compose.runtime.withFrameNanos { }
+            androidx.compose.runtime.withFrameNanos { it }
             listState.animateScrollToItem(3 + targetIndex)
         }
     }
