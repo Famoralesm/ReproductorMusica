@@ -32,7 +32,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.AlertDialog
+import androidx.compose.ui.window.Dialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.CircularProgressIndicator
@@ -76,6 +76,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.core.content.ContextCompat
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.compose.runtime.SideEffect
+import android.graphics.drawable.ColorDrawable
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.geometry.Offset
@@ -536,30 +540,51 @@ fun NowPlayingScreen(controller: MediaController?, viewModel: LibraryViewModel, 
     }
     if (showThemeSettings) ThemeSettingsDialog(onDismiss = { showThemeSettings = false })
     if (showDeleteConfirmation && currentSong != null) {
-        AlertDialog(
-            onDismissRequest = { showDeleteConfirmation = false },
-            title = { Text("Eliminar archivo del teléfono", color = PlayerTextPrimary) },
-            text = {
-                Text(
-                    "Se eliminará \"" + currentSong.title + "\" del almacenamiento del dispositivo. No solo se quitará de VibraLibre. Android solicitará autorización antes de borrar el archivo.",
-                    color = PlayerTextSecondary
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    showDeleteConfirmation = false
-                    requestSongDeletion(currentSong)
-                }) { Text("Eliminar archivo", color = PlayerPrimary) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDeleteConfirmation = false }) {
-                    Text("Cancelar", color = PlayerTextSecondary)
+        Dialog(onDismissRequest = { showDeleteConfirmation = false }) {
+            val dialogWindow = (LocalView.current.parent as? DialogWindowProvider)?.window
+            SideEffect {
+                // Elimina el drawable de ventana del tema (que mostraba el icono
+                // de audífonos) para que se vea el fondo real de VibraLibre.
+                dialogWindow?.setBackgroundDrawable(ColorDrawable(android.graphics.Color.TRANSPARENT))
+            }
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                color = PlayerSurface.copy(alpha = 0.48f),
+                border = androidx.compose.foundation.BorderStroke(1.dp, VibraGradient),
+                shadowElevation = 12.dp
+            ) {
+                Column(
+                    modifier = Modifier.padding(24.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Text(
+                        "Eliminar archivo del teléfono",
+                        color = PlayerTextPrimary,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        "Se eliminará \"" + currentSong.title + "\" del almacenamiento del dispositivo. No solo se quitará de VibraLibre. Android solicitará autorización antes de borrar el archivo.",
+                        color = PlayerTextSecondary
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End
+                    ) {
+                        TextButton(onClick = { showDeleteConfirmation = false }) {
+                            Text("Cancelar", color = PlayerTextSecondary)
+                        }
+                        TextButton(onClick = {
+                            showDeleteConfirmation = false
+                            requestSongDeletion(currentSong)
+                        }) {
+                            Text("Eliminar archivo", color = PlayerPrimary, fontWeight = FontWeight.Bold)
+                        }
+                    }
                 }
-            },
-            containerColor = Color.Transparent,
-            tonalElevation = 0.dp,
-            shape = RoundedCornerShape(24.dp)
-        )
+            }
+        }
     }
 }
 
