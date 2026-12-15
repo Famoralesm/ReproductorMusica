@@ -71,7 +71,7 @@ internal object VibraNotificationArtwork {
 
         // Franja oscura para que el nombre de la app siga legible al reducirse
         // la carátula dentro de la notificación multimedia.
-        val namePanel = RectF(54f, 414f, SIZE - 54f, 486f)
+        val namePanel = RectF(54f, 344f, SIZE - 54f, 416f)
         val panelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = 0xCC050713.toInt()
             style = Paint.Style.FILL
@@ -93,7 +93,7 @@ internal object VibraNotificationArtwork {
         }
         val title = "VibraLibre"
         val titleX = (SIZE - titlePaint.measureText(title)) / 2f + 20f
-        val titleY = 465f
+        val titleY = 395f
         val markPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = android.graphics.Color.WHITE
             textSize = 58f
