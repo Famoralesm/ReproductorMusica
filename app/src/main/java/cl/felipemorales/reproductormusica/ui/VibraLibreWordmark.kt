@@ -19,6 +19,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -26,10 +27,12 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cl.felipemorales.reproductormusica.ui.theme.VibraThemeState
+import kotlin.math.cos
+import kotlin.math.sin
 
 /**
- * Logotipo de VibraLibre. La decoración animada se limita al tema Galaxy
- * para no alterar la identidad visual de los demás fondos.
+ * Logotipo de VibraLibre. Galaxy incorpora raíces luminosas y pequeñas hadas
+ * que orbitan lentamente el nombre; los demás temas conservan su degradado.
  */
 @Composable
 fun VibraLibreWordmark(
@@ -42,60 +45,69 @@ fun VibraLibreWordmark(
     val flight by transition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(2600), RepeatMode.Reverse),
-        label = "fairy-flight"
+        animationSpec = infiniteRepeatable(tween(7600), RepeatMode.Restart),
+        label = "fairy-orbit"
     )
     val glow = theme.primary
     val violet = theme.accent
+    val logoHeight = fontSize.value.dp * 2.45f
 
     Box(
-        modifier = modifier.fillMaxWidth().height(fontSize.value.dp * 2.25f),
+        modifier = modifier.fillMaxWidth().height(logoHeight),
         contentAlignment = Alignment.CenterStart
     ) {
         if (galaxy) {
-            Canvas(Modifier.fillMaxWidth().height(fontSize.value.dp * 2.25f)) {
-                val baseline = size.height * 0.62f
-                val rootPaintColor = glow.copy(alpha = 0.92f)
-                val rootPaths = listOf(
-                    Path().apply {
-                        moveTo(size.width * 0.17f, baseline)
-                        cubicTo(size.width * 0.14f, baseline + 8.dp.toPx(), size.width * 0.20f, baseline + 12.dp.toPx(), size.width * 0.16f, size.height)
-                    },
-                    Path().apply {
-                        moveTo(size.width * 0.36f, baseline)
-                        cubicTo(size.width * 0.39f, baseline + 8.dp.toPx(), size.width * 0.33f, baseline + 13.dp.toPx(), size.width * 0.37f, size.height)
-                    },
-                    Path().apply {
-                        moveTo(size.width * 0.55f, baseline)
-                        cubicTo(size.width * 0.51f, baseline + 7.dp.toPx(), size.width * 0.58f, baseline + 11.dp.toPx(), size.width * 0.54f, size.height)
-                    },
-                    Path().apply {
-                        moveTo(size.width * 0.73f, baseline)
-                        cubicTo(size.width * 0.76f, baseline + 7.dp.toPx(), size.width * 0.70f, baseline + 12.dp.toPx(), size.width * 0.75f, size.height)
+            Canvas(Modifier.fillMaxWidth().height(logoHeight)) {
+                val baseline = size.height * 0.61f
+                val rootPositions = listOf(0.10f, 0.27f, 0.45f, 0.63f, 0.79f)
+                rootPositions.forEachIndexed { index, position ->
+                    val x = size.width * position
+                    val root = Path().apply {
+                        moveTo(x, baseline - 1.dp.toPx())
+                        cubicTo(
+                            x - 2.dp.toPx(), baseline + 5.dp.toPx(),
+                            x + if (index % 2 == 0) 3.dp.toPx() else -3.dp.toPx(), baseline + 11.dp.toPx(),
+                            x + if (index % 2 == 0) -2.dp.toPx() else 2.dp.toPx(), size.height * 0.94f
+                        )
                     }
-                )
-                rootPaths.forEachIndexed { index, path ->
-                    drawPath(path, if (index % 2 == 0) glow else violet, style = Stroke(width = 1.35.dp.toPx()))
+                    drawPath(
+                        root,
+                        Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.95f), glow.copy(alpha = 0.75f), violet.copy(alpha = 0.5f))),
+                        style = Stroke(width = 1.15.dp.toPx())
+                    )
                     val branch = Path().apply {
-                        val x = listOf(0.17f, 0.36f, 0.55f, 0.73f)[index]
-                        moveTo(size.width * x, baseline + 7.dp.toPx())
-                        cubicTo(size.width * (x - 0.035f), baseline + 9.dp.toPx(), size.width * (x - 0.045f), baseline + 13.dp.toPx(), size.width * (x - 0.06f), baseline + 15.dp.toPx())
+                        moveTo(x, baseline + 7.dp.toPx())
+                        quadraticTo(x - 4.dp.toPx(), baseline + 10.dp.toPx(), x - 6.dp.toPx(), baseline + 14.dp.toPx())
+                        moveTo(x, baseline + 9.dp.toPx())
+                        quadraticTo(x + 4.dp.toPx(), baseline + 12.dp.toPx(), x + 6.dp.toPx(), baseline + 16.dp.toPx())
                     }
-                    drawPath(branch, rootPaintColor, style = Stroke(width = 0.8.dp.toPx()))
+                    drawPath(branch, glow.copy(alpha = 0.82f), style = Stroke(width = 0.8.dp.toPx()))
                 }
 
-                // Tres pequeñas hadas de luz: alas, cuerpo y estela luminosa.
-                val fairyXs = listOf(0.80f, 0.91f, 0.64f)
-                fairyXs.forEachIndexed { index, baseX ->
-                    val phase = (flight + index * 0.29f) % 1f
-                    val x = size.width * baseX + kotlin.math.sin(phase * Math.PI * 2).toFloat() * 7.dp.toPx()
-                    val y = size.height * (0.22f + index * 0.12f) + kotlin.math.cos(phase * Math.PI * 2).toFloat() * 4.dp.toPx()
-                    val color = if (index % 2 == 0) glow else violet
-                    drawCircle(color.copy(alpha = 0.24f), 7.dp.toPx(), Offset(x, y))
-                    drawCircle(Color.White, 1.5.dp.toPx(), Offset(x, y))
-                    drawCircle(color, 2.8.dp.toPx(), Offset(x - 3.dp.toPx(), y - 2.dp.toPx()))
-                    drawCircle(color, 2.8.dp.toPx(), Offset(x + 3.dp.toPx(), y - 2.dp.toPx()))
-                    drawLine(Color.White.copy(alpha = 0.9f), Offset(x, y + 2.dp.toPx()), Offset(x, y + 6.dp.toPx()), 1.dp.toPx())
+                // Tres hadas recorren órbitas elípticas alrededor del nombre.
+                val logoWidth = fontSize.value * 7.3f
+                val centerX = logoWidth * 0.51f
+                val centerY = size.height * 0.43f
+                val radiusX = logoWidth * 0.49f
+                val radiusY = size.height * 0.34f
+                repeat(3) { index ->
+                    val angle = (flight * 2.0 * Math.PI + index * (2.0 * Math.PI / 3.0))
+                    val x = centerX + radiusX * cos(angle).toFloat()
+                    val y = centerY + radiusY * sin(angle).toFloat()
+                    val fairyColor = if (index == 1) violet else glow
+                    drawCircle(fairyColor.copy(alpha = 0.18f), 8.dp.toPx(), Offset(x, y))
+                    drawCircle(fairyColor.copy(alpha = 0.72f), 3.2.dp.toPx(), Offset(x, y))
+                    drawCircle(Color.White, 1.65.dp.toPx(), Offset(x, y))
+                    drawOval(
+                        fairyColor.copy(alpha = 0.9f),
+                        topLeft = Offset(x - 5.dp.toPx(), y - 3.dp.toPx()),
+                        size = androidx.compose.ui.geometry.Size(4.dp.toPx(), 2.6.dp.toPx())
+                    )
+                    drawOval(
+                        fairyColor.copy(alpha = 0.9f),
+                        topLeft = Offset(x + 1.dp.toPx(), y - 3.dp.toPx()),
+                        size = androidx.compose.ui.geometry.Size(4.dp.toPx(), 2.6.dp.toPx())
+                    )
                 }
             }
         }
@@ -107,8 +119,13 @@ fun VibraLibreWordmark(
                 fontSize = fontSize,
                 fontWeight = FontWeight.Black,
                 letterSpacing = 2.sp,
-                brush = if (galaxy) Brush.horizontalGradient(listOf(Color.White, Color(0xFF8DEBFF), Color(0xFFB59CFF), Color.White))
-                    else Brush.horizontalGradient(listOf(glow, violet))
+                brush = if (galaxy) Brush.horizontalGradient(listOf(Color.White, Color(0xFFF5FCFF), Color.White))
+                    else Brush.horizontalGradient(listOf(glow, violet)),
+                shadow = if (galaxy) Shadow(
+                    color = Color.White.copy(alpha = 0.92f),
+                    offset = Offset.Zero,
+                    blurRadius = 18f
+                ) else null
             ),
             maxLines = 1,
             overflow = TextOverflow.Visible
