@@ -17,10 +17,13 @@ import java.io.ByteArrayOutputStream
 internal object VibraNotificationArtwork {
     private const val SIZE = 512
 
-    fun create(context: Context, theme: VibraTheme, imageIndex: Int): ByteArray {
-        val resourceId = theme.images[imageIndex.coerceIn(theme.images.indices)]
-        val source = BitmapFactory.decodeResource(context.resources, resourceId)
-            ?: error("No se pudo decodificar el fondo del tema")
+    fun create(context: Context, theme: VibraTheme, imageIndex: Int, originalArtwork: ByteArray? = null): ByteArray {
+        val source = originalArtwork?.takeIf { it.isNotEmpty() }?.let {
+            BitmapFactory.decodeByteArray(it, 0, it.size)
+        } ?: run {
+            val resourceId = theme.images[imageIndex.coerceIn(theme.images.indices)]
+            BitmapFactory.decodeResource(context.resources, resourceId)
+        } ?: error("No se pudo decodificar la carátula ni el fondo del tema")
         val output = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(output)
 
