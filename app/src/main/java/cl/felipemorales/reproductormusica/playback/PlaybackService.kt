@@ -207,7 +207,7 @@ class PlaybackService : MediaSessionService() {
         standbyPlayer.addListener(standbyListener)
         statePreferences = getSharedPreferences(PLAYBACK_STATE_FILE, MODE_PRIVATE)
         restorePlaybackState()
-        val notificationProvider = DefaultMediaNotificationProvider(this).apply {
+        val notificationProvider = VibraMediaNotificationProvider(this).apply {
             setSmallIcon(R.drawable.vibralibre_notification)
         }
         setMediaNotificationProvider(notificationProvider)
@@ -506,5 +506,21 @@ class PlaybackService : MediaSessionService() {
         const val KEY_PLAYBACK_POSITION = "position_ms"
         const val KEY_PLAYBACK_WAS_PLAYING = "was_playing"
         const val PLAYBACK_STATE_SAVE_INTERVAL_MS = 1_500L
+    }
+}
+
+
+/**
+ * Mantiene el título de la canción y hace visible la identidad de la app
+ * en la segunda línea de la notificación multimedia.
+ */
+@UnstableApi
+private class VibraMediaNotificationProvider(
+    context: android.content.Context
+) : DefaultMediaNotificationProvider(context) {
+
+    override fun getNotificationContentText(metadata: androidx.media3.common.MediaMetadata): CharSequence {
+        val artist = metadata.artist?.toString()?.takeIf { it.isNotBlank() }
+        return if (artist == null) "VibraLibre" else "VibraLibre · $artist"
     }
 }
