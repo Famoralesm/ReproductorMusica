@@ -30,6 +30,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -171,6 +172,13 @@ private fun SonoraRoot(
     var selectedDestination by rememberSaveable { mutableStateOf("home") }
     var focusedSongId by rememberSaveable { mutableStateOf<Long?>(null) }
     val screenStateHolder = rememberSaveableStateHolder()
+
+    LaunchedEffect(controller) {
+        // Si el servicio restauró una sesión anterior, entrar directamente al reproductor.
+        if (controller != null && controller.mediaItemCount > 0) {
+            selectedDestination = "player"
+        }
+    }
 
     Scaffold(
         containerColor = PlayerBackground,
