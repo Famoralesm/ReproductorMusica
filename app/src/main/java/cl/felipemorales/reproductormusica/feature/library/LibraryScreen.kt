@@ -161,7 +161,7 @@ fun LibraryScreen(
         val viewportHeight = (listState.layoutInfo.viewportEndOffset - listState.layoutInfo.viewportStartOffset)
         val estimatedSongHeight = with(density) { 84.dp.roundToPx() }
         val centerOffset = ((viewportHeight - estimatedSongHeight) / 2).coerceAtLeast(0)
-        listState.animateScrollToItem(targetLazyIndex, scrollOffset = -centerOffset)
+        listState.scrollToItem(targetLazyIndex, scrollOffset = -centerOffset)
     }
     LaunchedEffect(selectedSection) {
         selectedArtistName = null
