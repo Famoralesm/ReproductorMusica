@@ -232,6 +232,9 @@ class PlaybackService : MediaSessionService() {
                 val currentIndex = activePlayer.currentMediaItemIndex
                 if (currentIndex != C.INDEX_UNSET) {
                     activePlayer.replaceMediaItem(currentIndex, decoratedItem)
+                    // El crossfade compara la instantánea de la cola; actualizarla
+                    // evita interpretar el artwork visual como un cambio de cola.
+                    if (crossfadePrepared) preparedQueue = currentQueueSnapshot()
                 }
             }
         }
