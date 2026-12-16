@@ -12,6 +12,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,6 +45,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
@@ -57,6 +59,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -262,7 +265,9 @@ fun LibraryScreen(
             stickyHeader {
                 Row(
                     modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
-                        .vibraMenuSurface().padding(5.dp),
+                        .vibraMenuSurface()
+                        .clip(RoundedCornerShape(topStart = 18.dp, bottomStart = 18.dp))
+                        .padding(5.dp),
                     horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     LibrarySection.entries.forEach { section ->
@@ -289,14 +294,40 @@ fun LibraryScreen(
 
             if (selectedSection == LibrarySection.SONGS) {
                 item {
-                    TextField(
-                        value = songSearchQuery,
-                        onValueChange = { songSearchQuery = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        placeholder = { Text("Buscar canciones, artistas o álbumes") },
-                        leadingIcon = { Text("⌕", color = PlayerPrimary, style = MaterialTheme.typography.titleLarge) }
-                    )
+                    val searchShape = RoundedCornerShape(16.dp)
+                    Box(
+                        modifier = Modifier.fillMaxWidth()
+                            .clip(searchShape)
+                            .background(Color.Transparent)
+                            .border(
+                                androidx.compose.foundation.BorderStroke(
+                                    1.6.dp,
+                                    Brush.linearGradient(
+                                        listOf(PlayerPrimary, PlayerBackgroundViolet, PlayerAccentViolet, PlayerPrimary)
+                                    )
+                                ),
+                                searchShape
+                            )
+                            .padding(1.dp)
+                    ) {
+                        TextField(
+                            value = songSearchQuery,
+                            onValueChange = { songSearchQuery = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            shape = searchShape,
+                            colors = TextFieldDefaults.colors(
+                                focusedContainerColor = Color.Transparent,
+                                unfocusedContainerColor = Color.Transparent,
+                                disabledContainerColor = Color.Transparent,
+                                focusedIndicatorColor = Color.Transparent,
+                                unfocusedIndicatorColor = Color.Transparent,
+                                disabledIndicatorColor = Color.Transparent
+                            ),
+                            placeholder = { Text("Buscar canciones, artistas o álbumes") },
+                            leadingIcon = { Text("⌕", color = PlayerPrimary, style = MaterialTheme.typography.titleLarge) }
+                        )
+                    }
                 }
             }
 
