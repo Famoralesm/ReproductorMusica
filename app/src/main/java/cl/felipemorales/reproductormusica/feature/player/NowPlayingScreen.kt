@@ -90,6 +90,8 @@ import androidx.compose.ui.unit.sp
 import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
+import androidx.media3.session.SessionCommand
+import android.os.Bundle
 import kotlinx.coroutines.delay
 import cl.felipemorales.reproductormusica.ui.theme.*
 import cl.felipemorales.reproductormusica.ui.ThemeSettingsDialog
@@ -97,6 +99,7 @@ import cl.felipemorales.reproductormusica.ui.VibraLibreBackground
 import cl.felipemorales.reproductormusica.ui.vibraMenuSurface
 import cl.felipemorales.reproductormusica.playback.PlaybackAudioSession
 import cl.felipemorales.reproductormusica.playback.CrossfadePreferences
+import cl.felipemorales.reproductormusica.playback.PlaybackSessionCommands
 import cl.felipemorales.reproductormusica.feature.library.LibraryViewModel
 import cl.felipemorales.reproductormusica.feature.library.AudioItem
 import kotlin.math.hypot
@@ -365,7 +368,12 @@ fun NowPlayingScreen(controller: MediaController?, viewModel: LibraryViewModel, 
                         }
                     }
                 }
-                IconButton(onClick = { controller?.seekToPrevious() }, modifier = Modifier.size(52.dp)) {
+                IconButton(onClick = {
+                    controller?.sendCustomCommand(
+                        SessionCommand(PlaybackSessionCommands.ACTION_PREVIOUS_WITH_CROSSFADE, Bundle.EMPTY),
+                        Bundle.EMPTY
+                    )
+                }, modifier = Modifier.size(52.dp)) {
                     Surface(
                         modifier = Modifier.size(48.dp),
                         shape = CircleShape,
@@ -396,7 +404,12 @@ fun NowPlayingScreen(controller: MediaController?, viewModel: LibraryViewModel, 
                         }
                     }
                 }
-                IconButton(onClick = { controller?.seekToNext() }, modifier = Modifier.size(52.dp)) {
+                IconButton(onClick = {
+                    controller?.sendCustomCommand(
+                        SessionCommand(PlaybackSessionCommands.ACTION_NEXT_WITH_CROSSFADE, Bundle.EMPTY),
+                        Bundle.EMPTY
+                    )
+                }, modifier = Modifier.size(52.dp)) {
                     Surface(
                         modifier = Modifier.size(48.dp),
                         shape = CircleShape,
