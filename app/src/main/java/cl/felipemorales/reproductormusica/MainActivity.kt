@@ -1,6 +1,7 @@
 package cl.felipemorales.reproductormusica
 
 import android.content.ComponentName
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -55,6 +56,7 @@ import cl.felipemorales.reproductormusica.feature.library.LibraryScreen
 import cl.felipemorales.reproductormusica.feature.library.LibraryViewModel
 import cl.felipemorales.reproductormusica.feature.importmusic.ImportMusicDialog
 import cl.felipemorales.reproductormusica.playback.PlaybackService
+import cl.felipemorales.reproductormusica.playback.PlaybackSessionCommands
 import cl.felipemorales.reproductormusica.feature.player.NowPlayingScreen
 import cl.felipemorales.reproductormusica.ui.VibraLibreBackground
 import cl.felipemorales.reproductormusica.ui.vibraMenuSurface
@@ -73,6 +75,7 @@ class MainActivity : ComponentActivity() {
     private var controllerFuture: ListenableFuture<MediaController>? = null
     private var mediaController: MediaController? = null
     private var mediaControllerState by mutableStateOf<MediaController?>(null)
+    private var openPlayerRequest by mutableStateOf(0)
     private var pendingSong: AudioItem? = null
     private var pendingQueue: Pair<List<AudioItem>, Int>? = null
 
@@ -80,11 +83,24 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         libraryViewModel = ViewModelProvider(this)[LibraryViewModel::class.java]
+        if (intent.getBooleanExtra(PlaybackSessionCommands.EXTRA_OPEN_PLAYER, false)) {
+            openPlayerRequest++
+            intent.removeExtra(PlaybackSessionCommands.EXTRA_OPEN_PLAYER)
+        }
 
         setContent {
             ReproductorMusicaAndroidTheme {
-                SonoraRoot(libraryViewModel, mediaControllerState, onPlaySong = ::playSong, onPlayQueue = ::playQueue)
+                SonoraRoot(libraryViewModel, mediaControllerState, openPlayerRequest, onPlaySong = ::playSong, onPlayQueue = ::playQueue)
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.getBooleanExtra(PlaybackSessionCommands.EXTRA_OPEN_PLAYER, false)) {
+            openPlayerRequest++
+            intent.removeExtra(PlaybackSessionCommands.EXTRA_OPEN_PLAYER)
         }
     }
 
@@ -167,12 +183,17 @@ class MainActivity : ComponentActivity() {
 private fun SonoraRoot(
     viewModel: LibraryViewModel,
     controller: MediaController?,
+    openPlayerRequest: Int,
     onPlaySong: (AudioItem) -> Unit,
     onPlayQueue: (List<AudioItem>, Int) -> Unit
 ) {
     var selectedDestination by rememberSaveable { mutableStateOf("home") }
     var focusedSongId by rememberSaveable { mutableStateOf<Long?>(null) }
     val screenStateHolder = rememberSaveableStateHolder()
+
+    LaunchedEffect(openPlayerRequest) {
+        if (openPlayerRequest > 0) selectedDestination = "player"
+    }
 
     LaunchedEffect(controller) {
         // Si el servicio restauró una sesión anterior, entrar directamente al reproductor.
