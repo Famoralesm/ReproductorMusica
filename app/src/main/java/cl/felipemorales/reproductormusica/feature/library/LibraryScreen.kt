@@ -164,12 +164,12 @@ fun LibraryScreen(
         val targetIndex = visibleSongs.indexOfFirst { it.id == focusSongId }
         if (targetIndex < 0) return@LaunchedEffect
 
-        // El menú de secciones y el buscador también ocupan posiciones en la lista.
+        // El menú y el buscador comparten un único encabezado fijo.
         snapshotFlow { listState.layoutInfo.totalItemsCount }
-            .first { itemCount -> itemCount >= visibleSongs.size + 4 }
+            .first { itemCount -> itemCount >= visibleSongs.size + 3 }
 
-        // Cabecera, resumen, menú fijo y buscador preceden a las canciones.
-        val targetLazyIndex = (4 + targetIndex).coerceAtMost(listState.layoutInfo.totalItemsCount - 1)
+        // Cabecera, resumen y encabezado fijo (menú + buscador) preceden a las canciones.
+        val targetLazyIndex = (3 + targetIndex).coerceAtMost(listState.layoutInfo.totalItemsCount - 1)
         val viewportHeight = (listState.layoutInfo.viewportEndOffset - listState.layoutInfo.viewportStartOffset)
         val estimatedSongHeight = with(density) { 84.dp.roundToPx() }
         val centerOffset = ((viewportHeight - estimatedSongHeight) / 2).coerceAtLeast(0)
@@ -263,70 +263,72 @@ fun LibraryScreen(
             }
 
             stickyHeader {
-                Row(
-                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
-                        .vibraMenuSurface()
-                        .clip(RoundedCornerShape(topStart = 18.dp, bottomStart = 18.dp))
-                        .padding(5.dp),
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
-                ) {
-                    LibrarySection.entries.forEach { section ->
-                        val selected = selectedSection == section
-                        Button(
-                            onClick = { selectedSection = section },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = if (selected) PlayerSurfaceElevated.copy(alpha = 0.92f) else PlayerSurface.copy(alpha = 0.72f),
-                                contentColor = if (selected) PlayerPrimary else PlayerTextSecondary
-                            ),
-                            border = androidx.compose.foundation.BorderStroke(
-                                if (selected) 1.6.dp else 1.dp,
-                                Brush.linearGradient(
-                                    listOf(PlayerPrimary.copy(alpha = if (selected) 1f else 0.72f), PlayerBackgroundViolet, PlayerAccentViolet, PlayerPrimary.copy(alpha = if (selected) 1f else 0.72f))
-                                )
-                            ),
-                            contentPadding = PaddingValues(horizontal = 13.dp, vertical = 9.dp)
-                        ) {
-                            Text(section.label, maxLines = 1, style = MaterialTheme.typography.labelLarge)
-                        }
-                    }
-                }
-            }
-
-            if (selectedSection == LibrarySection.SONGS) {
-                item {
-                    val searchShape = RoundedCornerShape(16.dp)
-                    Box(
-                        modifier = Modifier.fillMaxWidth()
-                            .clip(searchShape)
-                            .background(Color.Transparent)
-                            .border(
-                                androidx.compose.foundation.BorderStroke(
-                                    1.6.dp,
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+                            .vibraMenuSurface()
+                            .clip(RoundedCornerShape(18.dp))
+                            .padding(5.dp),
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        LibrarySection.entries.forEach { section ->
+                            val selected = selectedSection == section
+                            Button(
+                                onClick = { selectedSection = section },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = if (selected) PlayerSurfaceElevated.copy(alpha = 0.92f) else PlayerSurface.copy(alpha = 0.72f),
+                                    contentColor = if (selected) PlayerPrimary else PlayerTextSecondary
+                                ),
+                                border = androidx.compose.foundation.BorderStroke(
+                                    if (selected) 1.6.dp else 1.dp,
                                     Brush.linearGradient(
-                                        listOf(PlayerPrimary, PlayerBackgroundViolet, PlayerAccentViolet, PlayerPrimary)
+                                        listOf(PlayerPrimary.copy(alpha = if (selected) 1f else 0.72f), PlayerBackgroundViolet, PlayerAccentViolet, PlayerPrimary.copy(alpha = if (selected) 1f else 0.72f))
                                     )
                                 ),
-                                searchShape
+                                contentPadding = PaddingValues(horizontal = 13.dp, vertical = 9.dp)
+                            ) {
+                                Text(section.label, maxLines = 1, style = MaterialTheme.typography.labelLarge)
+                            }
+                        }
+                    }
+
+                    if (selectedSection == LibrarySection.SONGS) {
+                        val searchShape = RoundedCornerShape(16.dp)
+                        Box(
+                            modifier = Modifier.fillMaxWidth()
+                                .height(50.dp)
+                                .clip(searchShape)
+                                .background(Color.Transparent)
+                                .border(
+                                    androidx.compose.foundation.BorderStroke(
+                                        1.6.dp,
+                                        Brush.linearGradient(
+                                            listOf(PlayerPrimary, PlayerBackgroundViolet, PlayerAccentViolet, PlayerPrimary)
+                                        )
+                                    ),
+                                    searchShape
+                                )
+                                .padding(1.dp)
+                        ) {
+                            TextField(
+                                value = songSearchQuery,
+                                onValueChange = { songSearchQuery = it },
+                                modifier = Modifier.fillMaxWidth().height(48.dp),
+                                singleLine = true,
+                                maxLines = 1,
+                                shape = searchShape,
+                                colors = TextFieldDefaults.colors(
+                                    focusedContainerColor = Color.Transparent,
+                                    unfocusedContainerColor = Color.Transparent,
+                                    disabledContainerColor = Color.Transparent,
+                                    focusedIndicatorColor = Color.Transparent,
+                                    unfocusedIndicatorColor = Color.Transparent,
+                                    disabledIndicatorColor = Color.Transparent
+                                ),
+                                placeholder = { Text("Buscar canciones, artistas o álbumes", maxLines = 1) },
+                                leadingIcon = { Text("⌕", color = PlayerPrimary, style = MaterialTheme.typography.titleLarge) }
                             )
-                            .padding(1.dp)
-                    ) {
-                        TextField(
-                            value = songSearchQuery,
-                            onValueChange = { songSearchQuery = it },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            shape = searchShape,
-                            colors = TextFieldDefaults.colors(
-                                focusedContainerColor = Color.Transparent,
-                                unfocusedContainerColor = Color.Transparent,
-                                disabledContainerColor = Color.Transparent,
-                                focusedIndicatorColor = Color.Transparent,
-                                unfocusedIndicatorColor = Color.Transparent,
-                                disabledIndicatorColor = Color.Transparent
-                            ),
-                            placeholder = { Text("Buscar canciones, artistas o álbumes") },
-                            leadingIcon = { Text("⌕", color = PlayerPrimary, style = MaterialTheme.typography.titleLarge) }
-                        )
+                        }
                     }
                 }
             }
