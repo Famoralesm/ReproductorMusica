@@ -2,6 +2,9 @@ package cl.felipemorales.reproductormusica.playback
 
 import cl.felipemorales.reproductormusica.R
 import android.media.AudioManager
+import android.app.PendingIntent
+import android.content.Intent
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.net.Uri
@@ -17,6 +20,10 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
+import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionResult
+import com.google.common.util.concurrent.Futures
+import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -57,6 +64,37 @@ class PlaybackService : MediaSessionService() {
     private val artworkScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var notificationArtworkBaseMetadata: androidx.media3.common.MediaMetadata? = null
     private var notificationArtworkKey: String? = null
+    private var manualCrossfadePending = false
+
+    private val mediaSessionCallback = object : MediaSession.Callback {
+        override fun onConnectAsync(
+            session: MediaSession,
+            controller: MediaSession.ControllerInfo
+        ): ListenableFuture<MediaSession.ConnectionResult> {
+            val commands = MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon()
+                .add(SessionCommand(PlaybackSessionCommands.ACTION_NEXT_WITH_CROSSFADE, Bundle.EMPTY))
+                .add(SessionCommand(PlaybackSessionCommands.ACTION_PREVIOUS_WITH_CROSSFADE, Bundle.EMPTY))
+                .build()
+            return Futures.immediateFuture(
+                MediaSession.ConnectionResult.AcceptedResultBuilder(session, controller)
+                    .setAvailableSessionCommands(commands)
+                    .build()
+            )
+        }
+
+        override fun onCustomCommand(
+            session: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            customCommand: SessionCommand,
+            args: Bundle
+        ): ListenableFuture<SessionResult> {
+            when (customCommand.customAction) {
+                PlaybackSessionCommands.ACTION_NEXT_WITH_CROSSFADE -> requestManualTrackChange(next = true)
+                PlaybackSessionCommands.ACTION_PREVIOUS_WITH_CROSSFADE -> requestManualTrackChange(next = false)
+            }
+            return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+        }
+    }
 
     private val playbackStateTicker = object : Runnable {
         override fun run() {
@@ -120,6 +158,10 @@ class PlaybackService : MediaSessionService() {
         override fun onPlaybackStateChanged(playbackState: Int) {
             if (crossfadePrepared && playbackState == Player.STATE_READY) {
                 crossfadeReady = true
+                if (manualCrossfadePending) {
+                    manualCrossfadePending = false
+                    beginCrossfade(crossfadeDurationMs)
+                }
             }
         }
 
@@ -211,7 +253,19 @@ class PlaybackService : MediaSessionService() {
             setSmallIcon(R.drawable.vibralibre_notification)
         }
         setMediaNotificationProvider(notificationProvider)
-        mediaSession = MediaSession.Builder(this, activePlayer).build()
+        val sessionActivity = PendingIntent.getActivity(
+            this,
+            0,
+            Intent(this, cl.felipemorales.reproductormusica.MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                putExtra(PlaybackSessionCommands.EXTRA_OPEN_PLAYER, true)
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        mediaSession = MediaSession.Builder(this, activePlayer)
+            .setCallback(mediaSessionCallback)
+            .setSessionActivity(sessionActivity)
+            .build()
         themePreferences = getSharedPreferences("vibra_theme_preferences", MODE_PRIVATE)
         themePreferences.registerOnSharedPreferenceChangeListener(themePreferencesListener)
         mainHandler.post(notificationArtworkTicker)
@@ -343,6 +397,41 @@ class PlaybackService : MediaSessionService() {
         }
     }
 
+    /**
+     * Cambia de pista desde los controles de VibraLibre. Con crossfade activo
+     * prepara el segundo ExoPlayer y mezcla durante la duración configurada.
+     * En pausa o con crossfade desactivado conserva el salto nativo de Media3.
+     */
+    private fun requestManualTrackChange(next: Boolean) {
+        if (!::activePlayer.isInitialized || activePlayer.mediaItemCount == 0) return
+
+        if (crossfadeInProgress) finishCrossfade()
+
+        val player = activePlayer
+        if (!next && player.repeatMode != Player.REPEAT_MODE_ONE &&
+            player.currentPosition > PREVIOUS_RESTART_THRESHOLD_MS
+        ) {
+            player.seekTo(0L)
+            return
+        }
+
+        val targetIndex = if (next) player.nextMediaItemIndex else player.previousMediaItemIndex
+        if (crossfadeDurationMs <= 0L || !player.isPlaying ||
+            player.repeatMode == Player.REPEAT_MODE_ONE || targetIndex == C.INDEX_UNSET
+        ) {
+            if (next) player.seekToNext() else player.seekToPrevious()
+            return
+        }
+
+        cancelCrossfade()
+        prepareNextTrack(targetIndex)
+        manualCrossfadePending = true
+        if (crossfadeReady) {
+            manualCrossfadePending = false
+            beginCrossfade(crossfadeDurationMs)
+        }
+    }
+
     private fun scheduleCrossfadeTicker() {
         if (activePlayer.isPlaying && !tickerScheduled) {
             tickerScheduled = true
@@ -449,6 +538,7 @@ class PlaybackService : MediaSessionService() {
         crossfadeInProgress = false
         crossfadePrepared = false
         crossfadeReady = false
+        manualCrossfadePending = false
         preparedMediaIndex = C.INDEX_UNSET
         preparedQueue = emptyList()
         outgoingMediaIndex = C.INDEX_UNSET
@@ -470,6 +560,7 @@ class PlaybackService : MediaSessionService() {
         crossfadeInProgress = false
         crossfadePrepared = false
         crossfadeReady = false
+        manualCrossfadePending = false
         preparedMediaIndex = C.INDEX_UNSET
         preparedQueue = emptyList()
         outgoingMediaIndex = C.INDEX_UNSET
@@ -499,6 +590,7 @@ class PlaybackService : MediaSessionService() {
 
     private companion object {
         const val TICK_INTERVAL_MS = 50L
+        const val PREVIOUS_RESTART_THRESHOLD_MS = 3_000L
         const val PRELOAD_BEFORE_FADE_MS = 1_500L
         const val PLAYBACK_STATE_FILE = "vibralibre_playback_state"
         const val KEY_PLAYBACK_QUEUE = "queue"
@@ -523,4 +615,12 @@ private class VibraMediaNotificationProvider(
         val artist = metadata.artist?.toString()?.takeIf { it.isNotBlank() }
         return if (artist == null) "VibraLibre" else "VibraLibre · $artist"
     }
+}
+
+
+/** Acciones privadas de la sesión entre la pantalla Ahora y PlaybackService. */
+object PlaybackSessionCommands {
+    const val ACTION_NEXT_WITH_CROSSFADE = "cl.felipemorales.reproductormusica.NEXT_WITH_CROSSFADE"
+    const val ACTION_PREVIOUS_WITH_CROSSFADE = "cl.felipemorales.reproductormusica.PREVIOUS_WITH_CROSSFADE"
+    const val EXTRA_OPEN_PLAYER = "cl.felipemorales.reproductormusica.OPEN_PLAYER"
 }
