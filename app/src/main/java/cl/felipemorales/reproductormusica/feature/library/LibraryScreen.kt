@@ -14,6 +14,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -60,6 +61,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -312,6 +316,29 @@ fun LibraryScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(52.dp)
+                                .drawBehind {
+                                    drawIntoCanvas { canvas ->
+                                        val glowPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                                            color = PlayerPrimary.toArgb()
+                                            style = android.graphics.Paint.Style.STROKE
+                                            strokeWidth = 7.dp.toPx()
+                                            maskFilter = android.graphics.BlurMaskFilter(
+                                                9.dp.toPx(),
+                                                android.graphics.BlurMaskFilter.Blur.NORMAL
+                                            )
+                                        }
+                                        val inset = 4.dp.toPx()
+                                        canvas.nativeCanvas.drawRoundRect(
+                                            inset,
+                                            inset,
+                                            size.width - inset,
+                                            size.height - inset,
+                                            16.dp.toPx(),
+                                            16.dp.toPx(),
+                                            glowPaint
+                                        )
+                                    }
+                                }
                                 .clip(searchShape)
                                 .background(PlayerBackground.copy(alpha = 0.98f), searchShape)
                                 .border(
