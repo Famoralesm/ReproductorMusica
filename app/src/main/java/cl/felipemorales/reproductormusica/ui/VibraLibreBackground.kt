@@ -16,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import cl.felipemorales.reproductormusica.ui.theme.PlayerBackground
@@ -55,7 +56,8 @@ fun VibraLibreBackground(modifier: Modifier = Modifier, content: @Composable Box
                 // Mostrar la imagen completa y respetar su proporción.
                 // Crop ampliaba y recortaba los fondos, haciendo más evidentes
                 // los píxeles en pantallas de alta densidad.
-                contentScale = ContentScale.Fit
+                contentScale = ContentScale.Crop,
+                filterQuality = FilterQuality.High
             )
         }
         Box(
