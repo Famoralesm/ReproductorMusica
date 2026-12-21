@@ -52,11 +52,10 @@ fun VibraLibreBackground(modifier: Modifier = Modifier, content: @Composable Box
                 modifier = Modifier
                     .fillMaxSize()
                     .background(theme.deep),
-                contentScale = if (imageResource == cl.felipemorales.reproductormusica.R.drawable.vibra_rio2) {
-                    ContentScale.Fit
-                } else {
-                    ContentScale.Crop
-                }
+                // Mostrar la imagen completa y respetar su proporción.
+                // Crop ampliaba y recortaba los fondos, haciendo más evidentes
+                // los píxeles en pantallas de alta densidad.
+                contentScale = ContentScale.Fit
             )
         }
         Box(
