@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Usa la ilustración original del usuario, reducida al área segura del icono adaptativo. -->
+    <item
+        android:drawable="@drawable/vibralibre_icon"
+        android:inset="18dp" />
+</layer-list>
