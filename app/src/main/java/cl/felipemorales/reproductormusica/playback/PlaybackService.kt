@@ -394,9 +394,11 @@ class PlaybackService : MediaSessionService() {
                 player.seekToPrevious()
                 return
             }
-            // Media3 reinicia la pista si se supera maxSeekToPreviousPosition.
-            // En ese caso no debemos interceptar el comando para hacer crossfade.
-            if (player.currentPosition > player.maxSeekToPreviousPosition) {
+            // En reproducción, Anterior debe volver a la pista previa durante
+            // los primeros 5 segundos. Después reinicia la pista actual.
+            // No dependemos del umbral interno del Player, que puede variar
+            // según la implementación/controlador que envía el comando.
+            if (!forcePreviousMediaItem && player.currentPosition > PREVIOUS_TRACK_THRESHOLD_MS) {
                 player.seekTo(0L)
                 return
             }
@@ -582,6 +584,7 @@ class PlaybackService : MediaSessionService() {
     private companion object {
         const val TICK_INTERVAL_MS = 50L
         const val PRELOAD_BEFORE_FADE_MS = 1_500L
+        const val PREVIOUS_TRACK_THRESHOLD_MS = 5_000L
         const val PLAYBACK_STATE_FILE = "vibralibre_playback_state"
         const val KEY_PLAYBACK_QUEUE = "queue"
         const val KEY_PLAYBACK_INDEX = "current_index"
