@@ -24,7 +24,8 @@ enum class VibraTheme(
             cl.felipemorales.reproductormusica.R.drawable.universo2,
             cl.felipemorales.reproductormusica.R.drawable.universo3,
             cl.felipemorales.reproductormusica.R.drawable.universo4,
-            cl.felipemorales.reproductormusica.R.drawable.universo5
+            cl.felipemorales.reproductormusica.R.drawable.universo5,
+            cl.felipemorales.reproductormusica.R.drawable.universo6
         )
     ),
     FOREST("Bosque eléctrico", Color(0xFF75F06A), Color(0xFF00D6A3), Color(0xFF082B27), listOf(cl.felipemorales.reproductormusica.R.drawable.vibra_bosque, cl.felipemorales.reproductormusica.R.drawable.vibra_bosque2, cl.felipemorales.reproductormusica.R.drawable.vibra_bosque3)),
