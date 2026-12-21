@@ -390,10 +390,14 @@ class PlaybackService : MediaSessionService() {
         val player = activePlayer
         if (!next && !forcePreviousMediaItem) {
             val previousIndex = player.previousMediaItemIndex
-            if (previousIndex == C.INDEX_UNSET ||
-                player.currentPosition >= player.maxSeekToPreviousPosition
-            ) {
+            if (previousIndex == C.INDEX_UNSET) {
                 player.seekToPrevious()
+                return
+            }
+            // Media3 reinicia la pista si se supera maxSeekToPreviousPosition.
+            // En ese caso no debemos interceptar el comando para hacer crossfade.
+            if (player.currentPosition > player.maxSeekToPreviousPosition) {
+                player.seekTo(0L)
                 return
             }
         }
