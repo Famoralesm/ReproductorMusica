@@ -402,10 +402,13 @@ class PlaybackService : MediaSessionService() {
             return
         }
 
+        // La transición manual no depende del ticker automático: preparamos
+        // explícitamente la pista destino y arrancamos la mezcla cuando el
+        // reproductor de espera informa STATE_READY.
         cancelCrossfade()
-        prepareNextTrack(targetIndex)
         manualCrossfadePending = true
-        if (crossfadeReady) {
+        prepareNextTrack(targetIndex)
+        if (crossfadeReady && manualCrossfadePending) {
             manualCrossfadePending = false
             beginCrossfade(crossfadeDurationMs)
         }
