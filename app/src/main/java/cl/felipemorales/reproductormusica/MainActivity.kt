@@ -41,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -68,6 +69,7 @@ import cl.felipemorales.reproductormusica.ui.theme.PlayerSurface
 import cl.felipemorales.reproductormusica.ui.theme.PlayerTextPrimary
 import cl.felipemorales.reproductormusica.ui.theme.PlayerTextSecondary
 import cl.felipemorales.reproductormusica.ui.theme.ReproductorMusicaAndroidTheme
+import cl.felipemorales.reproductormusica.ui.theme.VibraThemeState
 import com.google.common.util.concurrent.ListenableFuture
 
 class MainActivity : ComponentActivity() {
@@ -205,27 +207,120 @@ private fun SonoraRoot(
     Scaffold(
         containerColor = PlayerBackground,
         bottomBar = {
+            val theme = VibraThemeState.selectedTheme
+            val neonBrush = Brush.linearGradient(listOf(theme.primary, theme.accent))
+            val softNeonBrush = Brush.linearGradient(
+                listOf(theme.primary.copy(alpha = 0.72f), theme.accent.copy(alpha = 0.72f))
+            )
             NavigationBar(
-                modifier = Modifier.vibraMenuSurface(),
+                modifier = Modifier.vibraMenuSurface(
+                    primary = theme.primary,
+                    accent = theme.accent,
+                    backgroundAlpha = 0.70f
+                ),
                 containerColor = Color.Transparent
             ) {
                 NavigationBarItem(
                     selected = selectedDestination == "home",
                     onClick = { selectedDestination = "home" },
-                    icon = { Text("⌂") },
-                    label = { Text("Inicio") }
+                    icon = {
+                        Text(
+                            "⌂",
+                            style = androidx.compose.ui.text.TextStyle(
+                                brush = if (selectedDestination == "home") neonBrush else softNeonBrush,
+                                shadow = androidx.compose.ui.graphics.Shadow(
+                                    color = theme.primary.copy(alpha = 0.95f),
+                                    offset = Offset.Zero,
+                                    blurRadius = if (selectedDestination == "home") 18f else 10f
+                                ),
+                                fontSize = 25.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        )
+                    },
+                    label = {
+                        Text(
+                            "Inicio",
+                            style = androidx.compose.ui.text.TextStyle(
+                                brush = if (selectedDestination == "home") neonBrush else softNeonBrush,
+                                shadow = androidx.compose.ui.graphics.Shadow(
+                                    color = theme.accent.copy(alpha = 0.9f),
+                                    offset = Offset.Zero,
+                                    blurRadius = if (selectedDestination == "home") 12f else 6f
+                                ),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        )
+                    }
                 )
                 NavigationBarItem(
                     selected = selectedDestination == "player",
                     onClick = { selectedDestination = "player" },
-                    icon = { Text("♫") },
-                    label = { Text("Ahora") }
+                    icon = {
+                        Text(
+                            "♫",
+                            style = androidx.compose.ui.text.TextStyle(
+                                brush = if (selectedDestination == "player") neonBrush else softNeonBrush,
+                                shadow = androidx.compose.ui.graphics.Shadow(
+                                    color = theme.primary.copy(alpha = 0.95f),
+                                    offset = Offset.Zero,
+                                    blurRadius = if (selectedDestination == "player") 18f else 10f
+                                ),
+                                fontSize = 25.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        )
+                    },
+                    label = {
+                        Text(
+                            "Ahora",
+                            style = androidx.compose.ui.text.TextStyle(
+                                brush = if (selectedDestination == "player") neonBrush else softNeonBrush,
+                                shadow = androidx.compose.ui.graphics.Shadow(
+                                    color = theme.accent.copy(alpha = 0.9f),
+                                    offset = Offset.Zero,
+                                    blurRadius = if (selectedDestination == "player") 12f else 6f
+                                ),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        )
+                    }
                 )
                 NavigationBarItem(
                     selected = selectedDestination == "library",
                     onClick = { selectedDestination = "library" },
-                    icon = { Text("♫") },
-                    label = { Text("Biblioteca") }
+                    icon = {
+                        Text(
+                            "♫",
+                            style = androidx.compose.ui.text.TextStyle(
+                                brush = if (selectedDestination == "library") neonBrush else softNeonBrush,
+                                shadow = androidx.compose.ui.graphics.Shadow(
+                                    color = theme.primary.copy(alpha = 0.95f),
+                                    offset = Offset.Zero,
+                                    blurRadius = if (selectedDestination == "library") 18f else 10f
+                                ),
+                                fontSize = 25.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        )
+                    },
+                    label = {
+                        Text(
+                            "Biblioteca",
+                            style = androidx.compose.ui.text.TextStyle(
+                                brush = if (selectedDestination == "library") neonBrush else softNeonBrush,
+                                shadow = androidx.compose.ui.graphics.Shadow(
+                                    color = theme.accent.copy(alpha = 0.9f),
+                                    offset = Offset.Zero,
+                                    blurRadius = if (selectedDestination == "library") 12f else 6f
+                                ),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        )
+                    }
                 )
             }
         }
