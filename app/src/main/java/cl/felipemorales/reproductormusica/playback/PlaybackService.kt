@@ -385,7 +385,7 @@ class PlaybackService : MediaSessionService() {
         if (crossfadeInProgress) finishCrossfade()
 
         val player = activePlayer
-        if (!next && player.currentPosition > PREVIOUS_TRACK_THRESHOLD_MS) {
+        if (!next && crossfadeDurationMs > 0L && player.currentPosition > PREVIOUS_TRACK_THRESHOLD_MS) {
             // Después de 5 segundos, ambos controles reinician la pista actual.
             player.seekTo(0L)
             return
