@@ -375,33 +375,20 @@ class PlaybackService : MediaSessionService() {
 
         override fun seekToPrevious() = requestManualTrackChange(next = false)
 
-        override fun seekToPreviousMediaItem() =
-            requestManualTrackChange(next = false, forcePreviousMediaItem = true)
+        // La notificación y la interfaz deben aplicar el mismo umbral y crossfade.
+        override fun seekToPreviousMediaItem() = requestManualTrackChange(next = false)
     }
 
-    private fun requestManualTrackChange(
-        next: Boolean,
-        forcePreviousMediaItem: Boolean = false
-    ) {
+    private fun requestManualTrackChange(next: Boolean) {
         if (!::activePlayer.isInitialized || activePlayer.mediaItemCount == 0) return
 
         if (crossfadeInProgress) finishCrossfade()
 
         val player = activePlayer
-        if (!next && !forcePreviousMediaItem) {
-            val previousIndex = player.previousMediaItemIndex
-            if (previousIndex == C.INDEX_UNSET) {
-                player.seekToPrevious()
-                return
-            }
-            // En reproducción, Anterior debe volver a la pista previa durante
-            // los primeros 5 segundos. Después reinicia la pista actual.
-            // No dependemos del umbral interno del Player, que puede variar
-            // según la implementación/controlador que envía el comando.
-            if (!forcePreviousMediaItem && player.currentPosition > PREVIOUS_TRACK_THRESHOLD_MS) {
-                player.seekTo(0L)
-                return
-            }
+        if (!next && player.currentPosition > PREVIOUS_TRACK_THRESHOLD_MS) {
+            // Después de 5 segundos, ambos controles reinician la pista actual.
+            player.seekTo(0L)
+            return
         }
 
         val targetIndex = if (next) player.nextMediaItemIndex else player.previousMediaItemIndex
@@ -410,7 +397,6 @@ class PlaybackService : MediaSessionService() {
         ) {
             when {
                 next -> player.seekToNext()
-                forcePreviousMediaItem -> player.seekToPreviousMediaItem()
                 else -> player.seekToPrevious()
             }
             return
@@ -503,6 +489,9 @@ class PlaybackService : MediaSessionService() {
         crossfadeStartPositionMs = activePlayer.currentPosition
         crossfadeRunDurationMs = remainingMs.coerceAtLeast(1L)
         standbyPlayer.play()
+        // Garantiza que la mezcla manual tenga ticker aunque la sesión
+        // haya cambiado de estado justo antes de preparar la pista entrante.
+        scheduleCrossfadeTicker()
     }
 
     private fun finishCrossfade() {
