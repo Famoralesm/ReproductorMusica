@@ -16,7 +16,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import cl.felipemorales.reproductormusica.ui.theme.PlayerBackground
@@ -59,8 +58,7 @@ fun VibraLibreBackground(modifier: Modifier = Modifier, content: @Composable Box
                     contentDescription = null,
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop,
-                    alpha = 0.34f,
-                    filterQuality = FilterQuality.High
+                    alpha = 0.34f
                 )
                 // Capa principal: muestra la imagen completa, sin recortar
                 // sus elementos importantes ni estirar sus proporciones.
@@ -68,8 +66,7 @@ fun VibraLibreBackground(modifier: Modifier = Modifier, content: @Composable Box
                     painter = painterResource(imageResource),
                     contentDescription = null,
                     modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Fit,
-                    filterQuality = FilterQuality.High
+                    contentScale = ContentScale.Fit
                 )
             }
         }
