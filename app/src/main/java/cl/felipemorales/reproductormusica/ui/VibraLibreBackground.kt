@@ -51,22 +51,14 @@ fun VibraLibreBackground(modifier: Modifier = Modifier, content: @Composable Box
                     .fillMaxSize()
                     .background(theme.deep)
             ) {
-                // Capa ambiental: completa el espacio sobrante sin deformar
-                // la ilustración principal.
+                // Una sola imagen ocupa toda la pantalla. Crop conserva la
+                // proporción original y evita bandas vacías o una segunda capa
+                // ampliada detrás; el recorte se limita al excedente de aspecto.
                 Image(
                     painter = painterResource(imageResource),
                     contentDescription = null,
                     modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop,
-                    alpha = 0.34f
-                )
-                // Capa principal: muestra la imagen completa, sin recortar
-                // sus elementos importantes ni estirar sus proporciones.
-                Image(
-                    painter = painterResource(imageResource),
-                    contentDescription = null,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Fit
+                    contentScale = ContentScale.Crop
                 )
             }
         }
