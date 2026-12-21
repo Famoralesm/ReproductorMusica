@@ -47,18 +47,31 @@ fun VibraLibreBackground(modifier: Modifier = Modifier, content: @Composable Box
             animationSpec = tween(durationMillis = 2800),
             label = "vibra-background-crossfade"
         ) { imageResource ->
-            Image(
-                painter = painterResource(imageResource),
-                contentDescription = null,
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(theme.deep),
-                // Mostrar la imagen completa y respetar su proporción.
-                // Crop ampliaba y recortaba los fondos, haciendo más evidentes
-                // los píxeles en pantallas de alta densidad.
-                contentScale = ContentScale.Crop,
-                filterQuality = FilterQuality.High
-            )
+                    .background(theme.deep)
+            ) {
+                // Capa ambiental: completa el espacio sobrante sin deformar
+                // la ilustración principal.
+                Image(
+                    painter = painterResource(imageResource),
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop,
+                    alpha = 0.34f,
+                    filterQuality = FilterQuality.High
+                )
+                // Capa principal: muestra la imagen completa, sin recortar
+                // sus elementos importantes ni estirar sus proporciones.
+                Image(
+                    painter = painterResource(imageResource),
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Fit,
+                    filterQuality = FilterQuality.High
+                )
+            }
         }
         Box(
             Modifier.fillMaxSize().background(
