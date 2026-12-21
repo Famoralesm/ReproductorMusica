@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Genera el icono circular de VibraLibre desde imagenes/iconoReproductor.png."""
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageOps
+from PIL import Image, ImageDraw, ImageOps, ImageChops
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "imagenes" / "iconoReproductor.png"
@@ -11,17 +11,18 @@ if not SOURCE.is_file():
     raise SystemExit(f"No se encontró la imagen original: {SOURCE}")
 
 with Image.open(SOURCE) as source:
-    image = ImageOps.fit(
-        source.convert("RGBA"),
-        (SIZE, SIZE),
-        method=Image.Resampling.LANCZOS,
-        centering=(0.5, 0.5),
-    )
+    original = source.convert("RGBA")
+    # Contain: conserva completa la ilustración (incluida la banda de los
+    # audífonos y la esfera neón), sin recortar ni acercar la imagen.
+    image = ImageOps.contain(original, (SIZE - 96, SIZE - 96), method=Image.Resampling.LANCZOS)
+    canvas = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
+    canvas.alpha_composite(image, ((SIZE - image.width) // 2, (SIZE - image.height) // 2))
 
 mask = Image.new("L", (SIZE, SIZE), 0)
 draw = ImageDraw.Draw(mask)
-draw.ellipse((8, 8, SIZE - 9, SIZE - 9), fill=255)
-image.putalpha(mask)
+draw.ellipse((12, 12, SIZE - 13, SIZE - 13), fill=255)
+canvas.putalpha(ImageChops.multiply(canvas.getchannel("A"), mask))
+image = canvas
 
 outputs = [
     ROOT / "app/src/main/res/drawable-nodpi/vibralibre_icon.png",
