@@ -12,11 +12,14 @@ if not SOURCE.is_file():
 
 with Image.open(SOURCE) as source:
     original = source.convert("RGBA")
-    # Deja 300 px de margen total para alejar un poco más la ilustración
-    # y mantener completa la esfera neón dentro del área segura del icono.
-    image = ImageOps.contain(original, (SIZE - 300, SIZE - 300), method=Image.Resampling.LANCZOS)
+    # Acerca la ilustración exactamente 1 px respecto del ajuste anterior
+    # y la desplaza 1 px hacia abajo.
+    image = ImageOps.contain(original, (SIZE - 299, SIZE - 299), method=Image.Resampling.LANCZOS)
     canvas = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
-    canvas.alpha_composite(image, ((SIZE - image.width) // 2, (SIZE - image.height) // 2))
+    canvas.alpha_composite(
+        image,
+        ((SIZE - image.width) // 2, (SIZE - image.height) // 2 + 1),
+    )
 
 mask = Image.new("L", (SIZE, SIZE), 0)
 draw = ImageDraw.Draw(mask)
