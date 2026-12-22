@@ -396,8 +396,21 @@ class PlaybackService : MediaSessionService() {
             player.repeatMode == Player.REPEAT_MODE_ONE || targetIndex == C.INDEX_UNSET
         ) {
             when {
-                next -> player.seekToNext()
-                else -> player.seekToPrevious()
+                next -> {
+                    if (targetIndex != C.INDEX_UNSET) player.seekTo(targetIndex, 0L)
+                    else player.seekToNext()
+                }
+                else -> {
+                    // Player.seekToPrevious() reinicia la pista actual cuando
+                    // supera el umbral interno de Media3 (normalmente ~3 s).
+                    // Con crossfade desactivado queremos cambiar siempre a la
+                    // pista anterior, independientemente de la posición.
+                    if (crossfadeDurationMs <= 0L && targetIndex != C.INDEX_UNSET) {
+                        player.seekTo(targetIndex, 0L)
+                    } else {
+                        player.seekToPrevious()
+                    }
+                }
             }
             return
         }
