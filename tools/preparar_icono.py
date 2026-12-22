@@ -12,9 +12,9 @@ if not SOURCE.is_file():
 
 with Image.open(SOURCE) as source:
     original = source.convert("RGBA")
-    # Contain: conserva completa la ilustración (incluida la banda de los
-    # audífonos y la esfera neón), sin recortar ni acercar la imagen.
-    image = ImageOps.contain(original, (SIZE - 96, SIZE - 96), method=Image.Resampling.LANCZOS)
+    # Deja 176 px de margen total para que la esfera neón completa
+    # quede dentro del área segura del icono, sin recortar la ilustración.
+    image = ImageOps.contain(original, (SIZE - 176, SIZE - 176), method=Image.Resampling.LANCZOS)
     canvas = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
     canvas.alpha_composite(image, ((SIZE - image.width) // 2, (SIZE - image.height) // 2))
 
