@@ -7,6 +7,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import android.net.Uri
 import org.json.JSONArray
 import org.json.JSONObject
@@ -124,6 +125,7 @@ class PlaybackService : MediaSessionService() {
     private val standbyListener = object : Player.Listener {
         override fun onPlaybackStateChanged(playbackState: Int) {
             if (crossfadePrepared && playbackState == Player.STATE_READY) {
+                Log.d(TAG, "Standby READY; manualPending=$manualCrossfadePending")
                 crossfadeReady = true
                 if (manualCrossfadePending) {
                     manualCrossfadePending = false
@@ -385,6 +387,7 @@ class PlaybackService : MediaSessionService() {
         if (crossfadeInProgress) finishCrossfade()
 
         val player = activePlayer
+        Log.d(TAG, "Manual change next=$next position=${player.currentPosition} fadeMs=$crossfadeDurationMs playing=${player.isPlaying} current=${player.currentMediaItemIndex} previous=${player.previousMediaItemIndex}")
         if (!next && crossfadeDurationMs > 0L && player.currentPosition > PREVIOUS_TRACK_THRESHOLD_MS) {
             // Después de 5 segundos, ambos controles reinician la pista actual.
             player.seekTo(0L)
@@ -501,6 +504,7 @@ class PlaybackService : MediaSessionService() {
 
     private fun beginCrossfade(remainingMs: Long) {
         if (!crossfadePrepared || !crossfadeReady || crossfadeInProgress) return
+        Log.d(TAG, "Begin crossfade durationMs=$remainingMs from=${activePlayer.currentMediaItemIndex} to=$preparedMediaIndex")
         crossfadeInProgress = true
         crossfadeStartPositionMs = activePlayer.currentPosition
         crossfadeRunDurationMs = remainingMs.coerceAtLeast(1L)
@@ -550,6 +554,7 @@ class PlaybackService : MediaSessionService() {
 
     private fun cancelCrossfade() {
         if (!crossfadeInProgress && !crossfadePrepared) return
+        Log.d(TAG, "Cancel crossfade prepared=$crossfadePrepared inProgress=$crossfadeInProgress manualPending=$manualCrossfadePending")
         standbyPlayer.pause()
         standbyPlayer.stop()
         standbyPlayer.clearMediaItems()
@@ -596,6 +601,7 @@ class PlaybackService : MediaSessionService() {
         const val KEY_PLAYBACK_POSITION = "position_ms"
         const val KEY_PLAYBACK_WAS_PLAYING = "was_playing"
         const val PLAYBACK_STATE_SAVE_INTERVAL_MS = 1_500L
+        const val TAG = "VibraLibreCrossfade"
     }
 }
 
