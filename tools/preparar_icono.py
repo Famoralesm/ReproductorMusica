@@ -12,13 +12,13 @@ if not SOURCE.is_file():
 
 with Image.open(SOURCE) as source:
     original = source.convert("RGBA")
-    # Acerca la ilustración exactamente 1 px respecto del ajuste anterior
-    # y la desplaza 1 px hacia abajo.
-    image = ImageOps.contain(original, (SIZE - 299, SIZE - 299), method=Image.Resampling.LANCZOS)
+    # Aleja la ilustración 2 px respecto del ajuste anterior
+    # y la desplaza 1 px adicional hacia abajo.
+    image = ImageOps.contain(original, (SIZE - 301, SIZE - 301), method=Image.Resampling.LANCZOS)
     canvas = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
     canvas.alpha_composite(
         image,
-        ((SIZE - image.width) // 2, (SIZE - image.height) // 2 + 1),
+        ((SIZE - image.width) // 2, (SIZE - image.height) // 2 + 2),
     )
 
 mask = Image.new("L", (SIZE, SIZE), 0)
