@@ -12,9 +12,9 @@ if not SOURCE.is_file():
 
 with Image.open(SOURCE) as source:
     original = source.convert("RGBA")
-    # Deja 176 px de margen total para que la esfera neón completa
+    # Deja 240 px de margen total para que la esfera neón completa
     # quede dentro del área segura del icono, sin recortar la ilustración.
-    image = ImageOps.contain(original, (SIZE - 176, SIZE - 176), method=Image.Resampling.LANCZOS)
+    image = ImageOps.contain(original, (SIZE - 240, SIZE - 240), method=Image.Resampling.LANCZOS)
     canvas = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
     canvas.alpha_composite(image, ((SIZE - image.width) // 2, (SIZE - image.height) // 2))
 
