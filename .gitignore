@@ -17,5 +17,6 @@ local.properties
 
 # Claves privadas de firma: nunca subir al repositorio
 keystore.properties
+donation.properties
 *.jks
 *.keystore
