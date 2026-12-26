@@ -60,6 +60,7 @@ import cl.felipemorales.reproductormusica.playback.PlaybackService
 import cl.felipemorales.reproductormusica.playback.PlaybackSessionCommands
 import cl.felipemorales.reproductormusica.feature.player.NowPlayingScreen
 import cl.felipemorales.reproductormusica.ui.VibraLibreBackground
+import cl.felipemorales.reproductormusica.ui.SupportDialog
 import cl.felipemorales.reproductormusica.ui.vibraMenuSurface
 import cl.felipemorales.reproductormusica.ui.theme.PlayerBackground
 import cl.felipemorales.reproductormusica.ui.theme.PlayerBackgroundBlue
@@ -357,6 +358,7 @@ private fun SonoraRoot(
 @Composable
 private fun HomeScreen(modifier: Modifier = Modifier, onOpenLibrary: () -> Unit) {
     var showImportDialog by rememberSaveable { mutableStateOf(false) }
+    var showSupportDialog by rememberSaveable { mutableStateOf(false) }
     VibraLibreBackground(modifier.fillMaxSize()) {
         Column(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
@@ -387,7 +389,41 @@ private fun HomeScreen(modifier: Modifier = Modifier, onOpenLibrary: () -> Unit)
                     Text("Importar música", fontWeight = FontWeight.Bold)
                 }
             }
+            if (BuildConfig.DONATION_RUT.isNotBlank()) {
+                Column(
+                    modifier = Modifier.fillMaxWidth()
+                        .background(PlayerSurface.copy(alpha = 0.38f), RoundedCornerShape(24.dp))
+                        .padding(22.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        "Apoya a VibraLibre 💜",
+                        color = PlayerTextPrimary,
+                        style = androidx.compose.material3.MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        "Si te gusta el reproductor, puedes apoyar voluntariamente su desarrollo. VibraLibre seguirá siendo gratuito y sin anuncios.",
+                        color = PlayerTextSecondary
+                    )
+                    Button(
+                        onClick = { showSupportDialog = true },
+                        colors = ButtonDefaults.buttonColors(containerColor = PlayerPrimary, contentColor = PlayerBackground),
+                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp)
+                    ) {
+                        Text("Ver datos para aportar", fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
         }
     }
     if (showImportDialog) ImportMusicDialog(onDismiss = { showImportDialog = false })
+    if (showSupportDialog) {
+        SupportDialog(
+            holder = BuildConfig.DONATION_HOLDER,
+            rut = BuildConfig.DONATION_RUT,
+            accountNumber = BuildConfig.DONATION_ACCOUNT_NUMBER,
+            onDismiss = { showSupportDialog = false }
+        )
+    }
 }
