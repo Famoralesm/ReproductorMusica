@@ -14,7 +14,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -22,7 +21,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,7 +43,6 @@ import kotlinx.coroutines.withContext
 fun ImportMusicDialog(onDismiss: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var youtubeUrl by remember { mutableStateOf("") }
     var pendingSource by remember { mutableStateOf<Uri?>(null) }
 
     val createDocument = rememberLauncherForActivityResult(
@@ -95,32 +92,10 @@ fun ImportMusicDialog(onDismiss: () -> Unit) {
         title = { Text("Añadir música", color = PlayerTextPrimary, fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Enlace de YouTube", color = PlayerTextPrimary, fontWeight = FontWeight.SemiBold)
-                TextField(
-                    value = youtubeUrl,
-                    onValueChange = { youtubeUrl = it.trim() },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    placeholder = { Text("https://youtu.be/...") }
-                )
-                Button(
-                    onClick = {
-                        runCatching {
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(youtubeUrl)))
-                        }.onFailure {
-                            Toast.makeText(context, "No se pudo abrir el enlace", Toast.LENGTH_SHORT).show()
-                        }
-                    },
-                    enabled = youtubeUrl.startsWith("https://www.youtube.com/") ||
-                        youtubeUrl.startsWith("https://youtube.com/") ||
-                        youtubeUrl.startsWith("https://youtu.be/"),
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = PlayerPrimary, contentColor = PlayerBackground)
-                ) { Text("Abrir en YouTube", fontWeight = FontWeight.Bold) }
                 Text(
-                    "VibraLibre no extrae ni convierte audio desde videos de YouTube. Para incorporar música, importa archivos de audio que tengas derecho a utilizar.",
+                    "Selecciona archivos de audio que ya tengas en tu dispositivo. VibraLibre no descarga música desde internet.",
                     color = PlayerTextSecondary,
-                    style = MaterialTheme.typography.bodySmall
+                    style = MaterialTheme.typography.bodyMedium
                 )
                 Text("Importar archivo de audio", color = PlayerTextPrimary, fontWeight = FontWeight.SemiBold)
                 Button(
