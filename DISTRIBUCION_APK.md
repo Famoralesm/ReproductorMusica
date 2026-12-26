@@ -68,9 +68,8 @@ Los datos bancarios se leen desde un archivo local `donation.properties`, que es
 ```properties
 holder=NOMBRE_DEL_TITULAR
 rut=RUT_CON_PUNTOS_Y_GUION
-accountNumber=NUMERO_DE_CUENTARUT
 ```
 
-Completa los tres valores con los datos confirmados por el titular. La tarjeta «Apoya a VibraLibre» solo aparece en Inicio cuando el RUT está configurado. Los datos quedan incorporados dentro del APK que compartas, pero no en los archivos versionados de Git.
+Completa ambos valores con los datos confirmados por el titular. El número de CuentaRUT se calcula automáticamente usando el RUT sin su dígito verificador; si necesitas definirlo manualmente, puedes agregar la propiedad opcional `accountNumber=NUMERO_DE_CUENTARUT`. La tarjeta «Apoya a VibraLibre» solo aparece en Inicio cuando el RUT está configurado. Los datos quedan incorporados dentro del APK que compartas, pero no en los archivos versionados de Git.
 
 No subas `donation.properties` al repositorio ni incluyas contraseñas bancarias, claves de acceso o credenciales. Antes de distribuir, instala el APK y verifica visualmente que el titular, RUT y número de cuenta estén correctos.
