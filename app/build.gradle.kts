@@ -19,6 +19,15 @@ val hasReleaseSigning = listOf(
     "keyPassword"
 ).all { !releaseSigningProperties.getProperty(it).isNullOrBlank() }
 
+val donationPropertiesFile = rootProject.file("donation.properties")
+val donationProperties = Properties().apply {
+    if (donationPropertiesFile.isFile) {
+        donationPropertiesFile.inputStream().use(::load)
+    }
+}
+fun buildConfigString(value: String): String =
+    "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+
 android {
     namespace = "cl.felipemorales.reproductormusica"
     compileSdk {
@@ -33,6 +42,9 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "DONATION_HOLDER", buildConfigString(donationProperties.getProperty("holder", "")))
+        buildConfigField("String", "DONATION_RUT", buildConfigString(donationProperties.getProperty("rut", "")))
+        buildConfigField("String", "DONATION_ACCOUNT_NUMBER", buildConfigString(donationProperties.getProperty("accountNumber", "")))
     }
 
     signingConfigs {
@@ -63,6 +75,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
