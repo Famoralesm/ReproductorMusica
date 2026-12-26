@@ -25,6 +25,11 @@ val donationProperties = Properties().apply {
         donationPropertiesFile.inputStream().use(::load)
     }
 }
+val donationRut = donationProperties.getProperty("rut", "")
+val donationAccountNumber = donationProperties.getProperty("accountNumber")
+    ?.takeIf { it.isNotBlank() }
+    ?: donationRut.substringBefore("-").filter(Char::isDigit)
+
 fun buildConfigString(value: String): String =
     "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 
@@ -43,8 +48,8 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "DONATION_HOLDER", buildConfigString(donationProperties.getProperty("holder", "")))
-        buildConfigField("String", "DONATION_RUT", buildConfigString(donationProperties.getProperty("rut", "")))
-        buildConfigField("String", "DONATION_ACCOUNT_NUMBER", buildConfigString(donationProperties.getProperty("accountNumber", "")))
+        buildConfigField("String", "DONATION_RUT", buildConfigString(donationRut))
+        buildConfigField("String", "DONATION_ACCOUNT_NUMBER", buildConfigString(donationAccountNumber))
     }
 
     signingConfigs {
